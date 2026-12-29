@@ -74,6 +74,12 @@ export async function deleteSplit(id) {
   return response.json();
 }
 
+export async function fetchShareLink() {
+  const response = await authenticatedClient({ endpoint: "/portfolio/share" });
+  if (!response.ok) throw new Error("Could not load the share link.");
+  return response.json();
+}
+
 export async function sharePortfolio(hideMoney) {
   const response = await authenticatedClient({
     endpoint: "/portfolio/share",

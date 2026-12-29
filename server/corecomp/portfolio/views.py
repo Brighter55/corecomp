@@ -464,10 +464,18 @@ def _share_payload(share):
     return {"token": str(share.token), "hide_money": share.hide_money}
 
 
-@api_view(["POST"])
+@api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def share_view(request):
-    raw = _payload(request).get("hide_money", False)
+    if request.method == "GET":
+        share = PortfolioShare.objects.filter(user=request.user).first()
+        if share is None:
+            return Response({"token": None, "hide_money": False})
+        return Response(_share_payload(share))
+
+    payload = _payload(request)
+    has_hide_money = "hide_money" in payload
+    raw = payload.get("hide_money", False)
     if isinstance(raw, bool):
         hide_money = raw
     else:
@@ -476,7 +484,7 @@ def share_view(request):
     share, created = PortfolioShare.objects.get_or_create(
         user=request.user, defaults={"hide_money": hide_money}
     )
-    if not created and share.hide_money != hide_money:
+    if not created and has_hide_money and share.hide_money != hide_money:
         share.hide_money = hide_money
         share.save(update_fields=["hide_money", "updated_at"])
 

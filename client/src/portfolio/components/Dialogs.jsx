@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { formatUnits } from "../analysisView.js";
-import { importActivity, sharePortfolio } from "../portfolioApi.js";
+import { fetchShareLink, importActivity, sharePortfolio } from "../portfolioApi.js";
 import { XIcon } from "./Common.jsx";
 import Modal from "./Modal.jsx";
 
@@ -364,16 +364,21 @@ export function SplitDialog({ open, onSave, onClose, error }) {
   );
 }
 
-export function ShareDialog({ open, hideMoney, onClose }) {
+export function ShareDialog({ open, defaultHideMoney, onClose }) {
   const [url, setUrl] = useState("");
   const [status, setStatus] = useState("idle");
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [savedHideMoney, setSavedHideMoney] = useState(false);
+  const [draftHideMoney, setDraftHideMoney] = useState(false);
+  const [saving, setSaving] = useState(false);
   const inputRef = useRef(null);
   const copyResetRef = useRef(null);
   const feedbackResetRef = useRef(null);
   const canNativeShare =
     typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const ready = status === "ready";
+  const dirty = draftHideMoney !== savedHideMoney;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -383,23 +388,37 @@ export function ShareDialog({ open, hideMoney, onClose }) {
     setUrl("");
     setCopied(false);
     setFeedback("");
+    setSaving(false);
+    const initialHidden = Boolean(defaultHideMoney);
+    setSavedHideMoney(initialHidden);
+    setDraftHideMoney(initialHidden);
     setStatus("loading");
-    sharePortfolio(hideMoney).then(
-      (data) => {
+
+    async function loadLink() {
+      try {
+        let data = await fetchShareLink();
         if (cancelled) return;
+        if (!data || !data.token) {
+          data = await sharePortfolio(initialHidden);
+          if (cancelled) return;
+        }
         setUrl(`${window.location.origin}/portfolio/share/${data.token}`);
+        const hidden = Boolean(data.hide_money);
+        setSavedHideMoney(hidden);
+        setDraftHideMoney(hidden);
         setStatus("ready");
-      },
-      () => {
+      } catch {
         if (cancelled) return;
         setStatus("error");
         setFeedback("Could not create a share link.");
-      },
-    );
+      }
+    }
+
+    loadLink();
     return () => {
       cancelled = true;
     };
-  }, [open, hideMoney]);
+  }, [open, defaultHideMoney]);
 
   useEffect(
     () => () => {
@@ -416,6 +435,30 @@ export function ShareDialog({ open, hideMoney, onClose }) {
     copyResetRef.current = window.setTimeout(() => setCopied(false), 2200);
     window.clearTimeout(feedbackResetRef.current);
     feedbackResetRef.current = window.setTimeout(() => setFeedback(""), 4000);
+  }
+
+  function toggleHideMoney() {
+    window.clearTimeout(feedbackResetRef.current);
+    setDraftHideMoney((value) => !value);
+    setFeedback("");
+  }
+
+  async function saveShareSettings() {
+    if (!dirty || saving || !ready || !url) return;
+    window.clearTimeout(feedbackResetRef.current);
+    setSaving(true);
+    setFeedback("");
+    try {
+      const data = await sharePortfolio(draftHideMoney);
+      const hidden = Boolean(data.hide_money);
+      setSavedHideMoney(hidden);
+      setDraftHideMoney(hidden);
+      setFeedback("Share settings saved.");
+    } catch {
+      setFeedback("Could not save share settings.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function fallbackCopy() {
@@ -482,6 +525,25 @@ export function ShareDialog({ open, hideMoney, onClose }) {
           </button>
         </div>
         <p className="modal-note">Share a read-only view of this portfolio.</p>
+        <button
+          className={"share-option" + (draftHideMoney ? " is-on" : "")}
+          id="share-hide-toggle"
+          type="button"
+          role="switch"
+          aria-checked={draftHideMoney}
+          aria-labelledby="share-hide-label"
+          aria-describedby="share-hide-hint"
+          disabled={!ready || saving}
+          onClick={toggleHideMoney}
+        >
+          <span className="share-option-text">
+            <strong id="share-hide-label">Hide money amounts</strong>
+            <small id="share-hide-hint">Visitors won't see dollar amounts on the shared page.</small>
+          </span>
+          <span className="share-switch" aria-hidden="true">
+            <span className="share-switch-knob" />
+          </span>
+        </button>
         <div className="share-link-row">
           <label className="sr-only" htmlFor="share-link">Portfolio link</label>
           <input
@@ -498,7 +560,8 @@ export function ShareDialog({ open, hideMoney, onClose }) {
             id="share-copy-btn"
             type="button"
             onClick={copyLink}
-            disabled={!url}
+            disabled={!url || dirty}
+            title={dirty ? "Save your changes before copying the link" : undefined}
           >
             <svg className="od-icon share-copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="8" y="8" width="12" height="12" rx="2" />
@@ -532,6 +595,15 @@ export function ShareDialog({ open, hideMoney, onClose }) {
           </button>
           <button className="btn btn-ghost" id="share-done-btn" type="button" onClick={onClose}>
             Done
+          </button>
+          <button
+            className="btn btn-primary"
+            id="share-save-btn"
+            type="button"
+            onClick={saveShareSettings}
+            disabled={!ready || saving || !dirty}
+          >
+            {saving ? "Saving…" : "Save"}
           </button>
         </div>
       </div>

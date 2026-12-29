@@ -73,9 +73,18 @@ def _shared_url(token):
 
 
 def test_share_requires_login(api_client):
-    response = api_client.post(SHARE_URL, {"hide_money": False}, format="json")
+    assert api_client.get(SHARE_URL).status_code == 401
+    assert (
+        api_client.post(SHARE_URL, {"hide_money": False}, format="json").status_code
+        == 401
+    )
 
-    assert response.status_code == 401
+
+def test_share_get_returns_no_link_until_one_is_created(user):
+    response = client_for(user).get(SHARE_URL)
+
+    assert response.status_code == 200
+    assert response.json() == {"token": None, "hide_money": False}
 
 
 def test_share_creates_a_stable_token_and_updates_hide_money(user):
@@ -93,6 +102,21 @@ def test_share_creates_a_stable_token_and_updates_hide_money(user):
     assert updated.status_code == 200
     assert updated.json() == {"token": token, "hide_money": True}
     assert PortfolioShare.objects.filter(user=user).count() == 1
+
+    fetched = client_for(user).get(SHARE_URL)
+    assert fetched.status_code == 200
+    assert fetched.json() == {"token": token, "hide_money": True}
+
+
+def test_posting_without_hide_money_keeps_the_existing_setting(user):
+    created = client_for(user).post(
+        SHARE_URL, {"hide_money": True}, format="json"
+    ).json()
+
+    updated = client_for(user).post(SHARE_URL, {}, format="json")
+
+    assert updated.status_code == 200
+    assert updated.json() == created
 
 
 def test_each_user_gets_a_different_token(user, other_user):
@@ -130,7 +154,7 @@ def test_shared_portfolio_is_public_and_returns_the_owners_data(
     assert [row["symbol"] for row in body["splits"]] == ["AAPL"]
 
 
-def test_shared_portfolio_carries_the_owners_stealth_preference(user):
+def test_shared_portfolio_carries_the_share_stealth_setting(user):
     token = client_for(user).post(
         SHARE_URL, {"hide_money": True}, format="json"
     ).json()["token"]
