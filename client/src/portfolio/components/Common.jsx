@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-import { formatFullDate, formatMoney } from "../analysisView.js";
+import { formatFullDate } from "../analysisView.js";
+import { useMoneyFormatters } from "../StealthContext.jsx";
 
 const STROKE = {
   viewBox: "0 0 24 24",
@@ -266,6 +267,7 @@ function Dot({ color }) {
 }
 
 export function ChartTip({ active, payload, label, colors }) {
+  const { formatMoney } = useMoneyFormatters();
   if (!active || !payload || !payload.length) return null;
   return (
     <div

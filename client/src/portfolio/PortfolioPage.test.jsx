@@ -116,6 +116,7 @@ const PREVIEW = {
 
 describe("PortfolioPage", () => {
   beforeEach(() => {
+    localStorage.clear();
     authenticatedClient.mockReset();
     authenticatedClientUpload.mockReset();
     respond();
@@ -131,6 +132,54 @@ describe("PortfolioPage", () => {
     expect(screen.getByText("Dynamics of portfolio returns")).toBeInTheDocument();
     expect(screen.getByText("Holdings performance")).toBeInTheDocument();
     expect(screen.getByText("Transactions")).toBeInTheDocument();
+  });
+
+  test("hides money amounts when stealth mode is toggled and restores them", async () => {
+    render(<PortfolioPage />);
+    await screen.findByText("Portfolio");
+
+    const toggle = screen.getByRole("button", { name: "Hide money amounts" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getAllByText("$1,200.00").length).toBeGreaterThan(0);
+
+    await userEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(toggle).toHaveAccessibleName("Show money amounts");
+    expect(toggle).toHaveAttribute("title", "Show money amounts");
+    expect(screen.queryByText("$1,200.00")).not.toBeInTheDocument();
+    expect(screen.getAllByText("$••••••").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        "Portfolio is ahead of S&P 500 (SPY) by $•••••• (4.17%) over the selected period.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("$•••••• cost basis")).toBeInTheDocument();
+    expect(screen.getAllByText("+$••••••").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("4.04%").length).toBeGreaterThan(0);
+    expect(localStorage.getItem("corecomp-stealth")).toBe("1");
+
+    await userEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(toggle).toHaveAccessibleName("Hide money amounts");
+    expect(screen.getAllByText("$1,200.00").length).toBeGreaterThan(0);
+    expect(screen.queryByText("$••••••")).not.toBeInTheDocument();
+    expect(localStorage.getItem("corecomp-stealth")).toBe("0");
+  });
+
+  test("starts in stealth mode when the preference is stored", async () => {
+    localStorage.setItem("corecomp-stealth", "1");
+
+    render(<PortfolioPage />);
+    await screen.findByText("Portfolio");
+
+    expect(screen.getByRole("button", { name: "Show money amounts" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.queryByText("$1,200.00")).not.toBeInTheDocument();
+    expect(screen.getAllByText("$••••••").length).toBeGreaterThan(0);
   });
 
   test("reports the benchmark gap over current value and the return on cost basis", async () => {

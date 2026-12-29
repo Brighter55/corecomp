@@ -235,6 +235,10 @@
 .portfolio-page .head-value { text-align: right; }
 .portfolio-page .head-label { font-size: 12px; color: var(--muted); }
 .portfolio-page .head-total {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
   font-family: var(--display);
   font-size: 34px;
   font-weight: 600;
@@ -243,6 +247,28 @@
   margin: 2px 0 4px;
   font-variant-numeric: tabular-nums;
 }
+.portfolio-page .head-total-amount { display: inline-block; white-space: nowrap; }
+.portfolio-page .is-stealth .head-total-amount { min-width: 9ch; text-align: right; }
+.portfolio-page .stealth-toggle {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.portfolio-page .stealth-toggle:hover { background: var(--surface-soft); color: var(--ink); }
+.portfolio-page .stealth-toggle[aria-pressed="true"] { background: var(--sage-soft); color: var(--brand-text); }
+.portfolio-page .stealth-toggle .od-icon { --od-icon-size: 21px; }
+.portfolio-page .stealth-toggle .stealth-icon-show { display: none; }
+.portfolio-page .stealth-toggle[aria-pressed="true"] .stealth-icon-hide { display: none; }
+.portfolio-page .stealth-toggle[aria-pressed="true"] .stealth-icon-show { display: inline-block; }
 .portfolio-page .head-change {
   display: inline-flex;
   align-items: center;
@@ -949,7 +975,7 @@
   .portfolio-page .head-actions { width: 100%; justify-content: flex-start; }
   .portfolio-page .head-value { width: 100%; text-align: left; }
   .portfolio-page .head-change { justify-content: flex-start; }
-  .portfolio-page .head-total { font-size: 28px; }
+  .portfolio-page .head-total { font-size: 28px; justify-content: flex-start; }
   .portfolio-page .card { padding: 18px; }
   .portfolio-page .card-title { font-size: 17px; }
   .portfolio-page .card-actions { gap: 4px; }

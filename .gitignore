@@ -57,6 +57,7 @@ client/.env.production
 
 # e2e (playwright)
 client/dist-e2e
+client/dist-verify
 client/playwright-report
 client/test-results
 client/blob-report

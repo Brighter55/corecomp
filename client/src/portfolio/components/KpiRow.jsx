@@ -1,4 +1,4 @@
-import { formatMoney, signedMoney } from "../analysisView.js";
+import { useMoneyFormatters } from "../StealthContext.jsx";
 import {
   InfoButton,
   KpiIncomeIcon,
@@ -16,6 +16,7 @@ function percent(value) {
 }
 
 export default function KpiRow({ kpis, onInfo }) {
+  const { formatMoney, signedMoney } = useMoneyFormatters();
   const positiveDay = (kpis.todayChange || 0) >= 0;
 
   return (

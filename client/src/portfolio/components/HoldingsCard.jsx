@@ -1,10 +1,9 @@
 import {
   barScale,
-  formatMoney,
-  formatMoneyWhole,
   formatPctLabel,
   formatUnits,
 } from "../analysisView.js";
+import { useMoneyFormatters } from "../StealthContext.jsx";
 import { CardMenu, GridIcon, InfoButton, ListIcon, TimeframeTabs } from "./Common.jsx";
 
 const RANGES = [
@@ -29,6 +28,7 @@ export default function HoldingsCard({
   onDetails,
   onCsv,
 }) {
+  const { formatMoney, formatMoneyWhole } = useMoneyFormatters();
   const { max, ticks } = barScale(holdings.map((holding) => holding.ret));
 
   return (

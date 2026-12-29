@@ -3,8 +3,9 @@ import {
 } from "recharts";
 
 import {
-  compactNumber, formatAxisMonth, formatRangeDate, monthTicks, signedMoney,
+  compactNumber, formatAxisMonth, formatRangeDate, monthTicks,
 } from "../analysisView.js";
+import { useMoneyFormatters } from "../StealthContext.jsx";
 import { BenchRow, CardMenu, ChartTip, InfoButton, TimeframeTabs } from "./Common.jsx";
 
 const RANGES = [
@@ -52,6 +53,7 @@ export default function PerformanceCard({
   onCsv,
   onSelectBenchmark,
 }) {
+  const { signedMoney } = useMoneyFormatters();
   const data = points.map((point) => ({
     ...point,
     profit: point.value + point.dividends - point.invested,

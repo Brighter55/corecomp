@@ -4,6 +4,15 @@ import Footer from "./shared/Footer.tsx";
 const versions = [
     {
         name: "Current Version",
+        version: "0.12.1",
+        date: "12/29/2026",
+        updates: [
+            "Add stealth mode to the Portfolio page: hide every dollar amount with one eye button beside Total value, and show it again whenever you like",
+            "Keep the hidden choice after a reload and across the page, including charts, holdings and the transactions list, while percentages stay visible",
+        ],
+    },
+    {
+        name: "Version",
         version: "0.12.0",
         date: "11/25/2026",
         updates: [
