@@ -74,6 +74,34 @@ export async function deleteSplit(id) {
   return response.json();
 }
 
+export async function sharePortfolio(hideMoney) {
+  const response = await authenticatedClient({
+    endpoint: "/portfolio/share",
+    payload: { hide_money: Boolean(hideMoney) },
+  });
+  if (!response.ok) throw new Error("Could not create a share link.");
+  const body = await response.json().catch(() => ({}));
+  if (!body.token) throw new Error("Could not create a share link.");
+  return body;
+}
+
+export async function fetchSharedPortfolio(token, { benchmark } = {}) {
+  const params = new URLSearchParams();
+  if (benchmark) params.set("benchmark", benchmark);
+  const query = params.toString();
+  const response = await authenticatedClient({
+    endpoint: `/portfolio/shared/${encodeURIComponent(token)}${query ? `?${query}` : ""}`,
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (response.status === 404) {
+      throw new Error("This portfolio link is not available.");
+    }
+    throw new Error(body.error || "Could not load this portfolio.");
+  }
+  return body;
+}
+
 export async function importActivity(file, { dryRun = false } = {}) {
   const formData = new FormData();
   formData.append("file", file);

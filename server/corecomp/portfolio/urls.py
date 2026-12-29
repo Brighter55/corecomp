@@ -19,4 +19,10 @@ urlpatterns = [
     ),
     path("analysis", views.analysis_view, name="portfolio_analysis"),
     path("import", views.import_transactions, name="portfolio_import"),
+    path("share", views.share_view, name="portfolio_share"),
+    path(
+        "shared/<uuid:token>",
+        views.shared_portfolio,
+        name="portfolio_shared",
+    ),
 ]

@@ -102,6 +102,27 @@ function respond(overrides = {}) {
         json: async () => overrides.analysis ?? ANALYSIS,
       });
     }
+    if (endpoint === "/portfolio/share") {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () =>
+          overrides.share ?? { token: "share-token", hide_money: false },
+      });
+    }
+    if (endpoint.startsWith("/portfolio/shared/")) {
+      return Promise.resolve({
+        ok: (overrides.sharedStatus ?? 200) === 200,
+        status: overrides.sharedStatus ?? 200,
+        json: async () =>
+          overrides.shared ?? {
+            ...ANALYSIS,
+            transactions: LEDGER,
+            splits: [],
+            hide_money: false,
+          },
+      });
+    }
     return Promise.resolve({ ok: true, json: async () => ({}) });
   });
 }
@@ -391,6 +412,143 @@ describe("PortfolioPage", () => {
     expect(previewCall.formData.get("file")).toBe(file);
     expect(importCall.formData.get("file")).toBe(file);
     expect(importCall.formData.get("dry_run")).toBe("false");
+  });
+
+  test("opens the share dialog and copies the share link", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+
+    render(<PortfolioPage />);
+    await screen.findByText("Portfolio");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "More portfolio actions" }),
+    );
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: /Share portfolio/ }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Share portfolio" }),
+    ).toBeInTheDocument();
+    expect(authenticatedClient).toHaveBeenCalledWith({
+      endpoint: "/portfolio/share",
+      payload: { hide_money: false },
+    });
+
+    const input = screen.getByLabelText("Portfolio link");
+    const url = `${window.location.origin}/portfolio/share/share-token`;
+    await waitFor(() => expect(input).toHaveValue(url));
+
+    await userEvent.click(screen.getByRole("button", { name: "Copy link" }));
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(url));
+    expect(
+      screen.getByText("Portfolio link copied to clipboard."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+  });
+
+  test("creates a hidden share link when stealth mode is on", async () => {
+    localStorage.setItem("corecomp-stealth", "1");
+
+    render(<PortfolioPage />);
+    await screen.findByText("Portfolio");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "More portfolio actions" }),
+    );
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: /Share portfolio/ }),
+    );
+
+    await waitFor(() =>
+      expect(authenticatedClient).toHaveBeenCalledWith({
+        endpoint: "/portfolio/share",
+        payload: { hide_money: true },
+      }),
+    );
+  });
+
+  test("toggling stealth keeps the share setting in sync", async () => {
+    render(<PortfolioPage />);
+    await screen.findByText("Portfolio");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Hide money amounts" }),
+    );
+    await waitFor(() =>
+      expect(authenticatedClient).toHaveBeenCalledWith({
+        endpoint: "/portfolio/share",
+        payload: { hide_money: true },
+      }),
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show money amounts" }),
+    );
+    await waitFor(() =>
+      expect(authenticatedClient).toHaveBeenCalledWith({
+        endpoint: "/portfolio/share",
+        payload: { hide_money: false },
+      }),
+    );
+  });
+
+  test("a shared view is read-only and hides money when the link was hidden", async () => {
+    respond({
+      shared: {
+        ...ANALYSIS,
+        transactions: LEDGER,
+        splits: [],
+        hide_money: true,
+      },
+    });
+
+    render(<PortfolioPage sharedToken="abc-token" />);
+    await screen.findByText("Portfolio");
+
+    expect(authenticatedClient).toHaveBeenCalledWith({
+      endpoint: "/portfolio/shared/abc-token?benchmark=SPY",
+    });
+    expect(screen.getByText("Shared portfolio")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add to portfolio" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "More portfolio actions" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /money amounts/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("$1,200.00")).not.toBeInTheDocument();
+    expect(screen.getAllByText("$••••••").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "$••••••" })).toBeInTheDocument();
+  });
+
+  test("a shared view shows money when the link was not hidden", async () => {
+    render(<PortfolioPage sharedToken="abc-token" />);
+    await screen.findByText("Portfolio");
+
+    expect(screen.getAllByText("$1,200.00").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add to portfolio" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("reports an unavailable shared link", async () => {
+    respond({ sharedStatus: 404 });
+
+    render(<PortfolioPage sharedToken="missing-token" />);
+
+    expect(
+      await screen.findByText("This portfolio link is not available."),
+    ).toBeInTheDocument();
   });
 
   test("lists a split beside the ledger and removes it", async () => {

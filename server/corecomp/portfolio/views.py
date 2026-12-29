@@ -6,12 +6,12 @@ from django.core.cache import cache
 from django.db import transaction
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from services import financial_data_service
 
 from . import analysis, holdings, importer
-from .models import Split, Transaction
+from .models import PortfolioShare, Split, Transaction
 from .serializers import SplitSerializer, TransactionSerializer
 
 MAX_ANALYSIS_SYMBOLS = 200
@@ -304,6 +304,12 @@ def _live_quotes(symbols, end_iso):
     return {symbol: price for symbol, price in value.items() if price}
 
 
+def _parse_benchmark(request):
+    return str(
+        request.query_params.get("benchmark") or DEFAULT_BENCHMARK
+    ).strip().upper()
+
+
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def analysis_view(request):
@@ -314,8 +320,14 @@ def analysis_view(request):
     if invalid is not None:
         return invalid
 
+    return _analysis_for_user(
+        request.user, _parse_benchmark(request), from_date, to_date
+    )
+
+
+def _analysis_for_user(user, benchmark, from_date=None, to_date=None):
     rows = list(
-        Transaction.objects.filter(user=request.user).values(
+        Transaction.objects.filter(user=user).values(
             "id", "symbol", "trade_date", "kind", "amount", "shares", "price"
         )
     )
@@ -324,10 +336,6 @@ def analysis_view(request):
         return Response(
             {"error": "too many symbols"}, status=status.HTTP_400_BAD_REQUEST
         )
-
-    benchmark = str(
-        request.query_params.get("benchmark") or DEFAULT_BENCHMARK
-    ).strip().upper()
 
     today = date.today()
     earliest_allowed = today.replace(year=today.year - 4)  # 5 calendar years
@@ -408,7 +416,7 @@ def analysis_view(request):
         )
 
     splits = list(
-        Split.objects.filter(user=request.user).values(
+        Split.objects.filter(user=user).values(
             "symbol", "effective_date", "numerator", "denominator"
         )
     )
@@ -450,3 +458,57 @@ def analysis_view(request):
         "summary": summary,
         "series": series,
     })
+
+
+def _share_payload(share):
+    return {"token": str(share.token), "hide_money": share.hide_money}
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def share_view(request):
+    raw = _payload(request).get("hide_money", False)
+    if isinstance(raw, bool):
+        hide_money = raw
+    else:
+        hide_money = str(raw).strip().lower() in IMPORT_TRUTHY
+
+    share, created = PortfolioShare.objects.get_or_create(
+        user=request.user, defaults={"hide_money": hide_money}
+    )
+    if not created and share.hide_money != hide_money:
+        share.hide_money = hide_money
+        share.save(update_fields=["hide_money", "updated_at"])
+
+    return Response(
+        _share_payload(share),
+        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+    )
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def shared_portfolio(request, token):
+    share = (
+        PortfolioShare.objects.select_related("user")
+        .filter(token=token)
+        .first()
+    )
+    if share is None:
+        return Response({"error": "not found"}, status=status.HTTP_404_NOT_FOUND)
+
+    analysis_response = _analysis_for_user(
+        share.user, _parse_benchmark(request)
+    )
+    if analysis_response.status_code != status.HTTP_200_OK:
+        return analysis_response
+
+    body = dict(analysis_response.data)
+    body["hide_money"] = share.hide_money
+    body["transactions"] = TransactionSerializer(
+        Transaction.objects.filter(user=share.user), many=True
+    ).data
+    body["splits"] = SplitSerializer(
+        Split.objects.filter(user=share.user), many=True
+    ).data
+    return Response(body)

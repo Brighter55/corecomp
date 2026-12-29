@@ -179,9 +179,11 @@ export function CardMenu({ label, onDetails, onCsv }) {
             <button type="button" role="menuitem" onClick={onDetails}>
               <TableIcon /> View details
             </button>
-            <button type="button" role="menuitem" onClick={onCsv}>
-              <DownloadIcon /> Download CSV
-            </button>
+            {onCsv ? (
+              <button type="button" role="menuitem" onClick={onCsv}>
+                <DownloadIcon /> Download CSV
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>

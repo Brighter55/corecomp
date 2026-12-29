@@ -15,12 +15,14 @@ export default function DetailDrawer({ open, title, kicker, subtitle, columns, r
             <XIcon />
           </button>
         </div>
-        <div className="drawer-actions">
-          <button className="btn btn-ghost" type="button" onClick={onCsv}>
-            <DownloadIcon />
-            Download CSV
-          </button>
-        </div>
+        {onCsv ? (
+          <div className="drawer-actions">
+            <button className="btn btn-ghost" type="button" onClick={onCsv}>
+              <DownloadIcon />
+              Download CSV
+            </button>
+          </div>
+        ) : null}
         <div className="drawer-body">
           <table>
             <thead>
