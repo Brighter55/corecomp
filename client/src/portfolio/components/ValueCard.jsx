@@ -3,8 +3,9 @@ import {
 } from "recharts";
 
 import {
-  compactNumber, formatAxisMonth, formatRangeDate, monthTicks, signedMoney,
+  compactNumber, formatAxisMonth, formatRangeDate, monthTicks,
 } from "../analysisView.js";
+import { useMoneyFormatters } from "../StealthContext.jsx";
 import { BenchRow, CardMenu, ChartTip, InfoButton, TimeframeTabs } from "./Common.jsx";
 
 const RANGES = [
@@ -66,6 +67,7 @@ export default function ValueCard({
   onSelectBenchmark,
   onTutorial,
 }) {
+  const { signedMoney } = useMoneyFormatters();
   const first = points[0];
   const last = points[points.length - 1];
   const delta = first && last ? last.value - first.value : 0;

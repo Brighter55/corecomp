@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import ProductHeader from "../headers/product-header/ProductHeader.jsx";
 import {
   buildCashflows,
-  formatMoney,
   formatPctLabel,
   formatRangeDate,
   holdingsFor,
@@ -12,6 +11,12 @@ import {
   slicePoints,
   toPoints,
 } from "./analysisView.js";
+import {
+  makeMoneyFormatters,
+  persistStealth,
+  readStealth,
+  StealthContext,
+} from "./StealthContext.jsx";
 import {
   deleteSplit,
   deleteTransaction,
@@ -95,6 +100,9 @@ export default function PortfolioPage() {
   const [analysis, setAnalysis] = useState(null);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
+
+  const [stealth, setStealth] = useState(readStealth);
+  const money = useMemo(() => makeMoneyFormatters(stealth), [stealth]);
 
   const [benchmark, setBenchmark] = useState("SPY");
   const [valueRange, setValueRange] = useState("1y");
@@ -202,8 +210,8 @@ export default function PortfolioPage() {
       (first.benchmarkValue + first.benchmarkDividends);
     const difference = portfolioGain - benchmarkGain;
     const percent = latest.value ? (Math.abs(difference) / latest.value) * 100 : 0;
-    return `Portfolio is ${difference >= 0 ? "ahead of" : "behind"} ${benchmarkLabel} by ${formatMoney(Math.abs(difference))} (${percent.toFixed(2)}%) over the selected period.`;
-  }, [visibleValue, benchmarkLabel]);
+    return `Portfolio is ${difference >= 0 ? "ahead of" : "behind"} ${benchmarkLabel} by ${money.formatMoney(Math.abs(difference))} (${percent.toFixed(2)}%) over the selected period.`;
+  }, [visibleValue, benchmarkLabel, money]);
 
   const kpis = {
     value: summary.value || 0,
@@ -228,9 +236,9 @@ export default function PortfolioPage() {
         subtitle: `${visibleValue.length} sessions`,
         columns: [
           { key: "date", label: "Date" },
-          { key: "value", label: "Portfolio", render: (row) => formatMoney(row.value), csv: (row) => row.value },
-          { key: "benchmarkValue", label: "Benchmark", render: (row) => formatMoney(row.benchmarkValue), csv: (row) => row.benchmarkValue },
-          { key: "invested", label: "Invested", render: (row) => formatMoney(row.invested), csv: (row) => row.invested },
+          { key: "value", label: "Portfolio", render: (row) => money.formatMoney(row.value), csv: (row) => row.value },
+          { key: "benchmarkValue", label: "Benchmark", render: (row) => money.formatMoney(row.benchmarkValue), csv: (row) => row.benchmarkValue },
+          { key: "invested", label: "Invested", render: (row) => money.formatMoney(row.invested), csv: (row) => row.invested },
         ],
         rows: visibleValue,
         csv: visibleValue.map((row) => ({
@@ -248,8 +256,8 @@ export default function PortfolioPage() {
         subtitle: formatRangeDate(visiblePerf[0]?.date) + " – " + formatRangeDate(visiblePerf[visiblePerf.length - 1]?.date),
         columns: [
           { key: "date", label: "Date" },
-          { key: "profit", label: "Portfolio", render: (row) => formatMoney(row.value + row.dividends - row.invested), csv: (row) => row.value + row.dividends - row.invested },
-          { key: "benchmarkProfit", label: "Benchmark", render: (row) => formatMoney(row.benchmarkValue + row.benchmarkDividends - row.invested), csv: (row) => row.benchmarkValue + row.benchmarkDividends - row.invested },
+          { key: "profit", label: "Portfolio", render: (row) => money.formatMoney(row.value + row.dividends - row.invested), csv: (row) => row.value + row.dividends - row.invested },
+          { key: "benchmarkProfit", label: "Benchmark", render: (row) => money.formatMoney(row.benchmarkValue + row.benchmarkDividends - row.invested), csv: (row) => row.benchmarkValue + row.benchmarkDividends - row.invested },
         ],
         rows: visiblePerf,
         csv: visiblePerf.map((row) => ({
@@ -283,7 +291,7 @@ export default function PortfolioPage() {
       subtitle: `${holdings.length} positions`,
       columns: [
         { key: "symbol", label: "Symbol", strong: true },
-        { key: "market_value", label: "Value", render: (row) => formatMoney(row.market_value) },
+        { key: "market_value", label: "Value", render: (row) => money.formatMoney(row.market_value) },
         { key: "weight", label: "Weight", render: (row) => row.weight.toFixed(1) + "%" },
         { key: "units", label: "Units", render: (row) => row.units },
         { key: "ret", label: "Return", render: (row) => formatPctLabel(row.ret) },
@@ -297,7 +305,7 @@ export default function PortfolioPage() {
         return_pct: row.ret,
       })),
     };
-  }, [drawer, visibleValue, visiblePerf, months, holdings]);
+  }, [drawer, visibleValue, visiblePerf, months, holdings, money]);
 
   async function handleSave(payload) {
     setSaveError("");
@@ -339,8 +347,19 @@ export default function PortfolioPage() {
     }
   }
 
+  function toggleStealth() {
+    setStealth((current) => {
+      const next = !current;
+      persistStealth(next);
+      return next;
+    });
+  }
+
+  const stealthLabel = stealth ? "Show money amounts" : "Hide money amounts";
+
   return (
-    <div className="portfolio-page">
+    <StealthContext.Provider value={stealth}>
+    <div className={"portfolio-page" + (stealth ? " is-stealth" : "")}>
       <ProductHeader />
       <main id="main">
         <div className="shell">
@@ -352,11 +371,32 @@ export default function PortfolioPage() {
               </div>
               <div className="head-value">
                 <p className="head-label">Total value</p>
-                <p className="head-total">{formatMoney(summary.value || 0)}</p>
+                <p className="head-total">
+                  <button
+                    className="stealth-toggle"
+                    type="button"
+                    aria-pressed={stealth}
+                    aria-label={stealthLabel}
+                    title={stealthLabel}
+                    onClick={toggleStealth}
+                  >
+                    <svg className="od-icon stealth-icon-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+                      <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+                      <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+                      <path d="m2 2 20 20" />
+                    </svg>
+                    <svg className="od-icon stealth-icon-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  </button>
+                  <span className="head-total-amount">{money.formatMoney(summary.value || 0)}</span>
+                </p>
                 <p className={"head-change " + (todayChange >= 0 ? "gain" : "loss")}>
                   {todayChange >= 0 ? "▲" : "▼"}
                   <span>
-                    {formatMoney(Math.abs(todayChange))} ({Math.abs(todayPct).toFixed(2)}%) today
+                    {money.formatMoney(Math.abs(todayChange))} ({Math.abs(todayPct).toFixed(2)}%) today
                   </span>
                 </p>
               </div>
@@ -485,7 +525,7 @@ export default function PortfolioPage() {
                             <td>{tx.trade_date}</td>
                             <td className="cell-strong">{tx.symbol}</td>
                             <td>{tx.kind}</td>
-                            <td>{formatMoney(tx.amount)}</td>
+                            <td>{money.formatMoney(tx.amount)}</td>
                             <td style={{ textAlign: "right" }}>
                               <button
                                 className="link-btn"
@@ -594,6 +634,7 @@ export default function PortfolioPage() {
         onClose={() => setDrawer(null)}
       />
     </div>
+    </StealthContext.Provider>
   );
 
   function drawerCsv(key) {
