@@ -10,7 +10,7 @@
  */
 import { expect, test } from '../fixtures';
 
-const PUBLIC_ROUTES = ['/', '/login', '/overview', '/upcoming', '/dip', '/privacy-policy', '/tos'];
+const PUBLIC_ROUTES = ['/', '/login', '/overview', '/upcoming', '/dip', '/earnings', '/privacy-policy', '/tos'];
 
 test('every public route renders without a page error', async ({ page }) => {
   const pageErrors: string[] = [];

@@ -9,17 +9,47 @@ the next deploy. A migration also cannot flush Redis.
 
 import json
 import os
+from datetime import date, timedelta
+from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django_redis import get_redis_connection
 from pages.models import Symbol
 from pages.services import SAMPLES_DIR
+from portfolio.models import Transaction
 
 # The statement fixtures are all IBM, so /overview/:symbol specs need it. The
 # dip tickers are read from dip_rows.json below rather than listed again here,
 # so the seed list cannot drift from the fixtures that serve them.
 EXTRA_SYMBOLS = [("IBM", "INTERNATIONAL BUSINESS MACHINES CORP")]
+
+# Must match the account scripts/e2e_mint_token.py mints a JWT for. It is
+# created here too because this command runs before auth.setup.ts, so the mint
+# script would otherwise find no user to attach a portfolio to.
+E2E_EMAIL = "e2e@corecomp.test"
+
+# Two trades dated relative to today so the analysis window always spans the
+# five-year provider limit. Amounts are the source of truth (see models.py).
+SEED_TRADES = [
+    {
+        "symbol": "IBM",
+        "days_ago": 90,
+        "kind": "BUY",
+        "amount": Decimal("1000.0000"),
+        "shares": Decimal("10"),
+        "price": Decimal("100"),
+    },
+    {
+        "symbol": "AAPL",
+        "days_ago": 60,
+        "kind": "BUY",
+        "amount": Decimal("600.0000"),
+        "shares": Decimal("5"),
+        "price": Decimal("120"),
+    },
+]
 
 
 class Command(BaseCommand):
@@ -60,13 +90,47 @@ class Command(BaseCommand):
             Symbol.objects.create(symbol=symbol, name=name, type="Stock")
             created += 1
 
+        user = self._seed_portfolio()
+
         db_index = redis.connection_pool.connection_kwargs.get("db")
         self.stdout.write(
             self.style.SUCCESS(
                 f"e2e_prepare: flushed redis db {db_index}, "
-                f"seeded {created} new symbol(s), {len(rows)} known"
+                f"seeded {created} new symbol(s), {len(rows)} known, "
+                f"reset {len(SEED_TRADES)} trade(s) for {user.username}"
             )
         )
+
+    def _seed_portfolio(self):
+        """Ensure the e2e account exists and starts with a known ledger.
+
+        Deletes and recreates this account's transactions on every run so a
+        local run cannot accumulate rows left behind by the add/remove spec.
+        Safe because this command only ever runs under MOCK=True and the
+        address is reserved for browser tests.
+        """
+        User = get_user_model()
+        user, _ = User.objects.get_or_create(
+            username=E2E_EMAIL,
+            defaults={"email": E2E_EMAIL, "is_active": True},
+        )
+        if not user.is_active:
+            user.is_active = True
+            user.save(update_fields=["is_active"])
+
+        Transaction.objects.filter(user=user).delete()
+        today = date.today()
+        for trade in SEED_TRADES:
+            Transaction.objects.create(
+                user=user,
+                symbol=trade["symbol"],
+                trade_date=today - timedelta(days=trade["days_ago"]),
+                kind=trade["kind"],
+                amount=trade["amount"],
+                shares=trade["shares"],
+                price=trade["price"],
+            )
+        return user
 
     def _seed_rows(self):
         """Tickers the fixtures can actually serve, taken from the fixtures."""
