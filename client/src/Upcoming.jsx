@@ -8,7 +8,7 @@ const versions = [
         date: "12/29/2026",
         updates: [
             "Add a Share button to the Portfolio page: copy a link that opens a read-only view of your portfolio for anyone you send it to",
-            "Follow your stealth setting on the shared view: if money amounts are hidden when you share, they stay hidden for visitors, and turning stealth on or off updates the same link",
+            "Choose whether the shared link hides your money with its own toggle and Save button, separate from your own stealth setting",
         ],
     },
     {

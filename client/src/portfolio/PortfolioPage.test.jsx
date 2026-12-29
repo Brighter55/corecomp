@@ -24,6 +24,15 @@ async function openAddMenu(item) {
   await userEvent.click(screen.getByRole("menuitem", { name: item }));
 }
 
+async function openShareDialog() {
+  await userEvent.click(
+    screen.getByRole("button", { name: "More portfolio actions" }),
+  );
+  await userEvent.click(
+    screen.getByRole("menuitem", { name: /Share portfolio/ }),
+  );
+}
+
 vi.mock("../helpers/api.js", () => ({
   authenticatedClient: vi.fn(),
   authenticatedClientUpload: vi.fn(),
@@ -83,7 +92,8 @@ const ANALYSIS = {
 };
 
 function respond(overrides = {}) {
-  authenticatedClient.mockImplementation(({ endpoint }) => {
+  authenticatedClient.mockImplementation((call) => {
+    const { endpoint } = call;
     if (endpoint === "/portfolio/transactions") {
       return Promise.resolve({
         ok: true,
@@ -103,11 +113,22 @@ function respond(overrides = {}) {
       });
     }
     if (endpoint === "/portfolio/share") {
+      if (call.payload) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () =>
+            overrides.share ?? {
+              token: "share-token",
+              hide_money: Boolean(call.payload.hide_money),
+            },
+        });
+      }
       return Promise.resolve({
         ok: true,
         status: 200,
         json: async () =>
-          overrides.share ?? { token: "share-token", hide_money: false },
+          overrides.shareLink ?? { token: null, hide_money: false },
       });
     }
     if (endpoint.startsWith("/portfolio/shared/")) {
@@ -424,16 +445,14 @@ describe("PortfolioPage", () => {
     render(<PortfolioPage />);
     await screen.findByText("Portfolio");
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "More portfolio actions" }),
-    );
-    await userEvent.click(
-      screen.getByRole("menuitem", { name: /Share portfolio/ }),
-    );
+    await openShareDialog();
 
     expect(
       await screen.findByRole("heading", { name: "Share portfolio" }),
     ).toBeInTheDocument();
+    expect(authenticatedClient).toHaveBeenCalledWith({
+      endpoint: "/portfolio/share",
+    });
     expect(authenticatedClient).toHaveBeenCalledWith({
       endpoint: "/portfolio/share",
       payload: { hide_money: false },
@@ -442,6 +461,7 @@ describe("PortfolioPage", () => {
     const input = screen.getByLabelText("Portfolio link");
     const url = `${window.location.origin}/portfolio/share/share-token`;
     await waitFor(() => expect(input).toHaveValue(url));
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
 
     await userEvent.click(screen.getByRole("button", { name: "Copy link" }));
 
@@ -458,12 +478,7 @@ describe("PortfolioPage", () => {
     render(<PortfolioPage />);
     await screen.findByText("Portfolio");
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "More portfolio actions" }),
-    );
-    await userEvent.click(
-      screen.getByRole("menuitem", { name: /Share portfolio/ }),
-    );
+    await openShareDialog();
 
     await waitFor(() =>
       expect(authenticatedClient).toHaveBeenCalledWith({
@@ -471,31 +486,149 @@ describe("PortfolioPage", () => {
         payload: { hide_money: true },
       }),
     );
+    const input = screen.getByLabelText("Portfolio link");
+    const url = `${window.location.origin}/portfolio/share/share-token`;
+    await waitFor(() => expect(input).toHaveValue(url));
+    expect(
+      screen.getByRole("switch", { name: "Hide money amounts" }),
+    ).toHaveAttribute("aria-checked", "true");
   });
 
-  test("toggling stealth keeps the share setting in sync", async () => {
+  test("toggling owner stealth does not touch the shared link", async () => {
     render(<PortfolioPage />);
     await screen.findByText("Portfolio");
 
     await userEvent.click(
       screen.getByRole("button", { name: "Hide money amounts" }),
     );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show money amounts" }),
+    );
+
+    expect(
+      authenticatedClient.mock.calls.some(
+        ([call]) => call.endpoint === "/portfolio/share",
+      ),
+    ).toBe(false);
+  });
+
+  test("share dialog loads an existing link setting separately from owner stealth", async () => {
+    localStorage.setItem("corecomp-stealth", "1");
+    respond({
+      shareLink: { token: "share-token", hide_money: false },
+    });
+
+    render(<PortfolioPage />);
+    await screen.findByText("Portfolio");
+    await openShareDialog();
+
+    const input = screen.getByLabelText("Portfolio link");
+    const url = `${window.location.origin}/portfolio/share/share-token`;
+    await waitFor(() => expect(input).toHaveValue(url));
+    expect(
+      screen.getByRole("switch", { name: "Hide money amounts" }),
+    ).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(
+      authenticatedClient.mock.calls.some(
+        ([call]) => call.endpoint === "/portfolio/share" && call.payload,
+      ),
+    ).toBe(false);
+  });
+
+  test("share dialog saves the toggle only when Save is clicked", async () => {
+    respond({
+      shareLink: { token: "share-token", hide_money: false },
+    });
+
+    render(<PortfolioPage />);
+    await screen.findByText("Portfolio");
+    await openShareDialog();
+
+    const input = screen.getByLabelText("Portfolio link");
+    const url = `${window.location.origin}/portfolio/share/share-token`;
+    await waitFor(() => expect(input).toHaveValue(url));
+
+    const shareSwitch = screen.getByRole("switch", { name: "Hide money amounts" });
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(shareSwitch).toHaveAttribute("aria-checked", "false");
+    expect(save).toBeDisabled();
+
+    await userEvent.click(shareSwitch);
+
+    expect(shareSwitch).toHaveAttribute("aria-checked", "true");
+    expect(save).toBeEnabled();
+    expect(
+      authenticatedClient.mock.calls.some(
+        ([call]) => call.endpoint === "/portfolio/share" && call.payload,
+      ),
+    ).toBe(false);
+
+    await userEvent.click(save);
+
     await waitFor(() =>
       expect(authenticatedClient).toHaveBeenCalledWith({
         endpoint: "/portfolio/share",
         payload: { hide_money: true },
       }),
     );
+    expect(await screen.findByText("Share settings saved.")).toBeInTheDocument();
+    expect(save).toBeDisabled();
+  });
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Show money amounts" }),
+  test("copy link is disabled while the toggle has unsaved changes and returns after Save", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    respond({
+      shareLink: { token: "share-token", hide_money: false },
+    });
+
+    render(<PortfolioPage />);
+    await screen.findByText("Portfolio");
+    await openShareDialog();
+
+    const input = screen.getByLabelText("Portfolio link");
+    const url = `${window.location.origin}/portfolio/share/share-token`;
+    await waitFor(() => expect(input).toHaveValue(url));
+
+    const shareSwitch = screen.getByRole("switch", { name: "Hide money amounts" });
+    const copy = screen.getByRole("button", { name: "Copy link" });
+    expect(copy).toBeEnabled();
+
+    await userEvent.click(shareSwitch);
+
+    expect(copy).toBeDisabled();
+    expect(copy).toHaveAttribute(
+      "title",
+      "Save your changes before copying the link",
     );
+    expect(
+      authenticatedClient.mock.calls.some(
+        ([call]) => call.endpoint === "/portfolio/share" && call.payload,
+      ),
+    ).toBe(false);
+
+    await userEvent.click(shareSwitch);
+    expect(copy).toBeEnabled();
+
+    await userEvent.click(shareSwitch);
+    expect(copy).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
     await waitFor(() =>
       expect(authenticatedClient).toHaveBeenCalledWith({
         endpoint: "/portfolio/share",
-        payload: { hide_money: false },
+        payload: { hide_money: true },
       }),
     );
+    expect(copy).toBeEnabled();
+
+    await userEvent.click(copy);
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(url));
   });
 
   test("a shared view is read-only and hides money when the link was hidden", async () => {

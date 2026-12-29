@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import ProductHeader from "../headers/product-header/ProductHeader.jsx";
 import {
@@ -26,7 +26,6 @@ import {
   fetchSplits,
   saveSplit,
   saveTransaction,
-  sharePortfolio,
 } from "./portfolioApi.js";
 import AddMenu from "./components/AddMenu.jsx";
 import DynamicsCard from "./components/DynamicsCard.jsx";
@@ -110,7 +109,6 @@ export default function PortfolioPage({ sharedToken = null } = {}) {
   const [sharedHideMoney, setSharedHideMoney] = useState(false);
   const stealth = shared ? sharedHideMoney : localStealth;
   const money = useMemo(() => makeMoneyFormatters(stealth), [stealth]);
-  const shareSyncRef = useRef(Promise.resolve());
 
   const [benchmark, setBenchmark] = useState("SPY");
   const [valueRange, setValueRange] = useState("1y");
@@ -379,11 +377,6 @@ export default function PortfolioPage({ sharedToken = null } = {}) {
     const next = !localStealth;
     setLocalStealth(next);
     persistStealth(next);
-    // Keep rapid toggles ordered so the last click wins on the server.
-    shareSyncRef.current = shareSyncRef.current
-      .catch(() => {})
-      .then(() => sharePortfolio(next))
-      .catch(() => {});
   }
 
   const stealthLabel = stealth ? "Show money amounts" : "Hide money amounts";
@@ -677,7 +670,7 @@ export default function PortfolioPage({ sharedToken = null } = {}) {
 
           <ShareDialog
             open={shareOpen}
-            hideMoney={stealth}
+            defaultHideMoney={stealth}
             onClose={() => setShareOpen(false)}
           />
         </>

@@ -1210,6 +1210,49 @@
 .portfolio-page .share-menu-text small { display: block; margin-top: 1px; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
 .portfolio-page .share-modal { width: min(480px, calc(100vw - 32px)); }
 .portfolio-page .share-modal .modal-note { margin-top: 6px; line-height: 1.5; }
+.portfolio-page .share-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.portfolio-page .share-option:hover:not(:disabled) { background: var(--surface-soft); border-color: var(--line-strong); }
+.portfolio-page .share-option:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.portfolio-page .share-option:disabled { opacity: .55; cursor: default; }
+.portfolio-page .share-option-text { display: block; min-width: 0; }
+.portfolio-page .share-option-text strong { display: block; font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.35; }
+.portfolio-page .share-option-text small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+.portfolio-page .share-switch {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: background-color .15s ease;
+}
+.portfolio-page .share-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(26, 36, 30, .3);
+  transition: transform .15s ease;
+}
+.portfolio-page .share-option.is-on .share-switch { background: var(--brand); }
+.portfolio-page .share-option.is-on .share-switch-knob { transform: translateX(16px); }
 .portfolio-page .share-link-row { display: flex; align-items: stretch; gap: 8px; margin-top: 16px; }
 .portfolio-page .share-link-row .share-link-input {
   flex: 1 1 auto;
