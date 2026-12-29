@@ -5,9 +5,11 @@ import FAQ from "./components/FAQ.tsx";
 import DataSection from "./components/DataSection.tsx";
 import Footer from "../shared/Footer.tsx";
 import { Button } from "../components/ui/button";
+import { useAuth } from "../auth/AuthProvider.jsx";
 
 function Landing() {
   const navigate = useNavigate();
+  const { user, loading } = useAuth();
 
   return (
     <main className="pb-10">
@@ -21,24 +23,39 @@ function Landing() {
             <p className="mx-auto w-[90%] text-xl leading-relaxed text-[var(--text-muted)] md:w-[62%]">
               Turns complex financial data into simple, easy-looking graphs with over 20+ years of financial data and clear, beginner-friendly explanations.
             </p>
-            <div className="flex flex-col items-center justify-center gap-3 pt-2 sm:flex-row">
-              <Button
-                className="h-14 min-w-36 rounded-2xl border-2 border-[var(--line-muted)] bg-white/20 px-8 text-xl font-bold text-[var(--text-main)] transition-all hover:border-white hover:bg-white/30"
-                onClick={() => {
-                  navigate("/overview");
-                }}
-              >
-                Try out!
-              </Button>
-              <Button
-                className="h-14 min-w-36 rounded-2xl bg-transparent text-lg text-[var(--text-main)] shadow-[0_16px_30px_rgba(0,0,0,0.22)]"
-                onClick={() => {
-                  navigate("/login");
-                }}
-              >
-                Sign up
-              </Button>
-            </div>
+            {loading ? null : (
+              <div className="flex flex-col items-center justify-center gap-3 pt-2 sm:flex-row">
+                {user ? (
+                  <Button
+                    className="h-14 min-w-36 rounded-2xl border-2 border-[var(--line-muted)] bg-white/20 px-8 text-xl font-bold text-[var(--text-main)] transition-all hover:border-white hover:bg-white/30"
+                    onClick={() => {
+                      navigate("/overview");
+                    }}
+                  >
+                    Go to Dashboard
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      className="h-14 min-w-36 rounded-2xl border-2 border-[var(--line-muted)] bg-white/20 px-8 text-xl font-bold text-[var(--text-main)] transition-all hover:border-white hover:bg-white/30"
+                      onClick={() => {
+                        navigate("/overview");
+                      }}
+                    >
+                      Try out!
+                    </Button>
+                    <Button
+                      className="h-14 min-w-36 rounded-2xl bg-transparent text-lg text-[var(--text-main)] shadow-[0_16px_30px_rgba(0,0,0,0.22)]"
+                      onClick={() => {
+                        navigate("/login");
+                      }}
+                    >
+                      Sign up
+                    </Button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </section>
       </section>
@@ -69,14 +86,16 @@ function Landing() {
                   <p>Sign in with Google for unlimited access</p>
                 </div>
               </div>
-              <Button
-                className="mt-6 h-12 w-full rounded-xl border border-[var(--surface-soft)] bg-white/10 text-[var(--text-main)] hover:bg-white/15"
-                onClick={() => {
-                  navigate("/login");
-                }}
-              >
-                Get Started
-              </Button>
+              {loading ? null : (
+                <Button
+                  className="mt-6 h-12 w-full rounded-xl border border-[var(--surface-soft)] bg-white/10 text-[var(--text-main)] hover:bg-white/15"
+                  onClick={() => {
+                    navigate(user ? "/overview" : "/login");
+                  }}
+                >
+                  {user ? "Go to Dashboard" : "Get Started"}
+                </Button>
+              )}
             </div>
           </div>
         </section>
