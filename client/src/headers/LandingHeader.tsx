@@ -4,10 +4,12 @@ import { Menu, Moon, Sun, X } from "lucide-react";
 import Brand from "../shared/Brand.tsx";
 import { Button } from "../components/ui/button";
 import { useTheme } from "../theme/ThemeContext.jsx";
+import { useAuth } from "../auth/AuthProvider.jsx";
 
 function LandingHeader() {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
+  const { user, loading } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   function handleNavigate(path: string) {
@@ -38,10 +40,16 @@ function LandingHeader() {
           <Button variant="ghost" onClick={toggleTheme} aria-label="Toggle theme" size="icon">
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>
-          <Button variant="ghost" onClick={() => handleNavigate("/login")}>
-            Sign in
-          </Button>
-          <Button onClick={() => handleNavigate("/login")}>Sign Up</Button>
+          {loading ? null : user ? (
+            <Button onClick={() => handleNavigate("/overview")}>Go to Dashboard</Button>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={() => handleNavigate("/login")}>
+                Sign in
+              </Button>
+              <Button onClick={() => handleNavigate("/login")}>Sign Up</Button>
+            </>
+          )}
         </div>
 
         <div className="ml-auto flex items-center gap-2 md:hidden">
@@ -90,12 +98,20 @@ function LandingHeader() {
           >
             Upcoming
           </a>
-          <Button className="w-full" variant="ghost" onClick={() => handleNavigate("/login")}>
-            Sign in
-          </Button>
-          <Button className="w-full" onClick={() => handleNavigate("/login")}>
-            Sign Up
-          </Button>
+          {loading ? null : user ? (
+            <Button className="w-full" onClick={() => handleNavigate("/overview")}>
+              Go to Dashboard
+            </Button>
+          ) : (
+            <>
+              <Button className="w-full" variant="ghost" onClick={() => handleNavigate("/login")}>
+                Sign in
+              </Button>
+              <Button className="w-full" onClick={() => handleNavigate("/login")}>
+                Sign Up
+              </Button>
+            </>
+          )}
         </div>
       ) : null}
     </header>
