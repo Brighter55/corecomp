@@ -11,6 +11,7 @@ import Upcoming from "./Upcoming.jsx"
 import DipPage from "./dip/DipPage.jsx"
 import EarningsPage from "./earnings/EarningsPage.jsx"
 import PortfolioPage from "./portfolio/PortfolioPage.jsx"
+import SharedPortfolioPage from "./portfolio/SharedPortfolioPage.jsx"
 
 function App() {
   return (
@@ -27,6 +28,7 @@ function App() {
         <Route path="/dip" element={<DipPage />} />
         <Route path="/earnings" element={<EarningsPage />} />
         <Route path="/portfolio" element={<AuthenticatedRoute><PortfolioPage /></AuthenticatedRoute>} />
+        <Route path="/portfolio/share/:token" element={<SharedPortfolioPage />} />
       </Routes>
     </BrowserRouter>
   )

@@ -41,6 +41,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 ## Features
 
 - [Portfolio stealth mode](./portfolio-stealth.md) covers hiding and restoring money amounts, page scope, and persistence.
+- [Portfolio sharing](./portfolio-share.md) covers creating a public read-only link and carrying stealth mode to the visitor view.
 - [Portfolio ledger and analysis](./portfolio-transactions.md) covers signed-in portfolio loading, adding and removing trades, and the analysis cards.
 - [Dip watchlist](./dip-watchlist.md) covers anonymous Dip watchlist search, persistence, and moving-average switching.
 - [Symbol overview](./symbol-overview.md) covers the `/overview/:symbol` fundamentals page driven by the MOCK provider.

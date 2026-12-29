@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { formatUnits } from "../analysisView.js";
-import { importActivity } from "../portfolioApi.js";
+import { importActivity, sharePortfolio } from "../portfolioApi.js";
 import { XIcon } from "./Common.jsx";
 import Modal from "./Modal.jsx";
 
@@ -360,6 +360,181 @@ export function SplitDialog({ open, onSave, onClose, error }) {
           <button className="btn btn-primary" type="submit">Save split</button>
         </div>
       </form>
+    </Modal>
+  );
+}
+
+export function ShareDialog({ open, hideMoney, onClose }) {
+  const [url, setUrl] = useState("");
+  const [status, setStatus] = useState("idle");
+  const [copied, setCopied] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const inputRef = useRef(null);
+  const copyResetRef = useRef(null);
+  const feedbackResetRef = useRef(null);
+  const canNativeShare =
+    typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+  useEffect(() => {
+    if (!open) return undefined;
+    let cancelled = false;
+    window.clearTimeout(copyResetRef.current);
+    window.clearTimeout(feedbackResetRef.current);
+    setUrl("");
+    setCopied(false);
+    setFeedback("");
+    setStatus("loading");
+    sharePortfolio(hideMoney).then(
+      (data) => {
+        if (cancelled) return;
+        setUrl(`${window.location.origin}/portfolio/share/${data.token}`);
+        setStatus("ready");
+      },
+      () => {
+        if (cancelled) return;
+        setStatus("error");
+        setFeedback("Could not create a share link.");
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [open, hideMoney]);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(copyResetRef.current);
+      window.clearTimeout(feedbackResetRef.current);
+    },
+    [],
+  );
+
+  function showCopied() {
+    setCopied(true);
+    setFeedback("Portfolio link copied to clipboard.");
+    window.clearTimeout(copyResetRef.current);
+    copyResetRef.current = window.setTimeout(() => setCopied(false), 2200);
+    window.clearTimeout(feedbackResetRef.current);
+    feedbackResetRef.current = window.setTimeout(() => setFeedback(""), 4000);
+  }
+
+  function fallbackCopy() {
+    const input = inputRef.current;
+    if (!input) return false;
+    input.focus();
+    input.select();
+    try {
+      input.setSelectionRange(0, input.value.length);
+    } catch {
+      // Some input states do not support selection ranges.
+    }
+    try {
+      return typeof document.execCommand === "function" && document.execCommand("copy");
+    } catch {
+      return false;
+    }
+  }
+
+  async function copyLink() {
+    if (!url) return;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(url);
+        showCopied();
+        return;
+      } catch {
+        // Fall through to the selection-based copy below.
+      }
+    }
+    if (fallbackCopy()) {
+      showCopied();
+      return;
+    }
+    setFeedback("Press Ctrl+C to copy the selected link.");
+  }
+
+  async function nativeShare() {
+    try {
+      await navigator.share({
+        title: "My CoreComp portfolio",
+        text: "Take a look at my investment portfolio on CoreComp.",
+        url,
+      });
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+      setFeedback("Sharing isn't available right now - copy the link instead.");
+    }
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} className="share-dialog" labelledBy="share-dialog-title">
+      <div className="modal share-modal">
+        <div className="modal-head">
+          <h2 id="share-dialog-title">Share portfolio</h2>
+          <button
+            className="icon-btn share-close"
+            id="share-close-btn"
+            type="button"
+            onClick={onClose}
+            aria-label="Close share dialog"
+          >
+            <XIcon />
+          </button>
+        </div>
+        <p className="modal-note">Share a read-only view of this portfolio.</p>
+        <div className="share-link-row">
+          <label className="sr-only" htmlFor="share-link">Portfolio link</label>
+          <input
+            className="share-link-input"
+            id="share-link"
+            type="text"
+            readOnly
+            ref={inputRef}
+            value={url}
+            placeholder={status === "loading" ? "Creating link…" : ""}
+          />
+          <button
+            className={"btn btn-primary share-copy-btn" + (copied ? " is-copied" : "")}
+            id="share-copy-btn"
+            type="button"
+            onClick={copyLink}
+            disabled={!url}
+          >
+            <svg className="od-icon share-copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="12" rx="2" />
+              <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+            </svg>
+            <svg className="od-icon share-check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m5 12 4.5 4.5L19 7" />
+            </svg>
+            <span id="share-copy-label">{copied ? "Copied" : "Copy link"}</span>
+          </button>
+        </div>
+        <p className="share-feedback" id="share-feedback" role="status" aria-live="polite">
+          {feedback}
+        </p>
+        <div className="modal-foot">
+          <button
+            className="btn btn-ghost"
+            id="share-native-btn"
+            type="button"
+            hidden={!canNativeShare}
+            onClick={nativeShare}
+          >
+            <svg className="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <path d="m8.59 13.51 6.83 3.98" />
+              <path d="m15.41 6.51-6.82 3.98" />
+            </svg>
+            Share…
+          </button>
+          <button className="btn btn-ghost" id="share-done-btn" type="button" onClick={onClose}>
+            Done
+          </button>
+        </div>
+      </div>
     </Modal>
   );
 }

@@ -1128,3 +1128,118 @@
 @media (max-width: 720px) {
   .portfolio-page .add-menu-list { left: 0; right: auto; width: min(288px, calc(100vw - 32px)); }
 }
+
+.portfolio-page .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+.portfolio-page .share-menu { position: relative; display: inline-flex; margin-left: 8px; }
+.portfolio-page .share-menu-btn {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.portfolio-page .share-menu-btn:hover,
+.portfolio-page .share-menu-btn[aria-expanded="true"] {
+  background: var(--surface-soft);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.portfolio-page .share-menu-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.portfolio-page .share-menu-btn .od-icon { --od-icon-size: 20px; }
+.portfolio-page .share-menu-list {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 45;
+  width: 236px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 26px 60px -24px rgba(26, 36, 30, .34), 0 3px 8px rgba(26, 36, 30, .06);
+  animation: menuIn .16s ease-out;
+  text-align: left;
+}
+.portfolio-page .share-menu-list[hidden] { display: none; }
+.portfolio-page .share-menu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+.portfolio-page .share-menu-item:hover { background: var(--surface-soft); }
+.portfolio-page .share-menu-item:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.portfolio-page .share-menu-ico {
+  --od-icon-size: 16px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  margin-top: 1px;
+  border-radius: 8px;
+  background: var(--sage-soft);
+  color: var(--brand-text);
+}
+.portfolio-page .share-menu-text { display: block; min-width: 0; }
+.portfolio-page .share-menu-text strong { display: block; font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.35; }
+.portfolio-page .share-menu-text small { display: block; margin-top: 1px; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+.portfolio-page .share-modal { width: min(480px, calc(100vw - 32px)); }
+.portfolio-page .share-modal .modal-note { margin-top: 6px; line-height: 1.5; }
+.portfolio-page .share-link-row { display: flex; align-items: stretch; gap: 8px; margin-top: 16px; }
+.portfolio-page .share-link-row .share-link-input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: 38px;
+  padding: 0 11px;
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+}
+.portfolio-page .share-copy-btn { flex: none; white-space: nowrap; }
+.portfolio-page .share-copy-btn .share-check-icon { display: none; }
+.portfolio-page .share-copy-btn.is-copied .share-copy-icon { display: none; }
+.portfolio-page .share-copy-btn.is-copied .share-check-icon { display: inline-block; }
+.portfolio-page .share-feedback {
+  min-height: 18px;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--gain);
+}
+.portfolio-page .share-modal .modal-foot { margin-top: 12px; }
+.portfolio-page .share-copy-btn:disabled { opacity: .5; cursor: default; }
+@media (max-width: 768px) {
+  .portfolio-page .head-actions { position: relative; }
+  .portfolio-page .share-menu { position: static; }
+  .portfolio-page .share-menu-list { right: 0; top: calc(100% + 8px); width: min(236px, calc(100vw - 32px)); }
+}
+@media (max-width: 480px) {
+  .portfolio-page .share-link-row { flex-direction: column; }
+  .portfolio-page .share-copy-btn { width: 100%; }
+}

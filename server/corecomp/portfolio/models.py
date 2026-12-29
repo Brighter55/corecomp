@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.db import models
 
@@ -92,3 +94,21 @@ class Split(models.Model):
     def save(self, *args, **kwargs):
         self.symbol = self.symbol.strip().upper()
         super().save(*args, **kwargs)
+
+
+class PortfolioShare(models.Model):
+    """A stable, unguessable public link to one user's read-only portfolio.
+
+    `hide_money` carries the owner's stealth preference so a viewer sees the
+    portfolio the way the owner chose to share it.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="portfolio_share",
+    )
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    hide_money = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)

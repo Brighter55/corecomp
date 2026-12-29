@@ -4,6 +4,15 @@ import Footer from "./shared/Footer.tsx";
 const versions = [
     {
         name: "Current Version",
+        version: "0.12.2",
+        date: "12/29/2026",
+        updates: [
+            "Add a Share button to the Portfolio page: copy a link that opens a read-only view of your portfolio for anyone you send it to",
+            "Follow your stealth setting on the shared view: if money amounts are hidden when you share, they stay hidden for visitors, and turning stealth on or off updates the same link",
+        ],
+    },
+    {
+        name: "Version",
         version: "0.12.1",
         date: "12/29/2026",
         updates: [

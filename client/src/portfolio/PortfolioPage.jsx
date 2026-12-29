@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import ProductHeader from "../headers/product-header/ProductHeader.jsx";
 import {
@@ -22,9 +22,11 @@ import {
   deleteTransaction,
   fetchAnalysis,
   fetchLedger,
+  fetchSharedPortfolio,
   fetchSplits,
   saveSplit,
   saveTransaction,
+  sharePortfolio,
 } from "./portfolioApi.js";
 import AddMenu from "./components/AddMenu.jsx";
 import DynamicsCard from "./components/DynamicsCard.jsx";
@@ -35,11 +37,13 @@ import {
   CustomRangeDialog,
   ImportDialog,
   InfoDialog,
+  ShareDialog,
   SplitDialog,
 } from "./components/Dialogs.jsx";
 import HoldingsCard from "./components/HoldingsCard.jsx";
 import KpiRow from "./components/KpiRow.jsx";
 import PerformanceCard from "./components/PerformanceCard.jsx";
+import ShareMenu from "./components/ShareMenu.jsx";
 import ValueCard from "./components/ValueCard.jsx";
 import "./portfolio.css";
 
@@ -94,15 +98,19 @@ function downloadCsv(name, rows) {
   URL.revokeObjectURL(url);
 }
 
-export default function PortfolioPage() {
+export default function PortfolioPage({ sharedToken = null } = {}) {
+  const shared = Boolean(sharedToken);
   const [ledger, setLedger] = useState([]);
   const [splits, setSplits] = useState([]);
   const [analysis, setAnalysis] = useState(null);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
 
-  const [stealth, setStealth] = useState(readStealth);
+  const [localStealth, setLocalStealth] = useState(readStealth);
+  const [sharedHideMoney, setSharedHideMoney] = useState(false);
+  const stealth = shared ? sharedHideMoney : localStealth;
   const money = useMemo(() => makeMoneyFormatters(stealth), [stealth]);
+  const shareSyncRef = useRef(Promise.resolve());
 
   const [benchmark, setBenchmark] = useState("SPY");
   const [valueRange, setValueRange] = useState("1y");
@@ -119,6 +127,7 @@ export default function PortfolioPage() {
   const [addKind, setAddKind] = useState("BUY");
   const [splitOpen, setSplitOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [infoKey, setInfoKey] = useState(null);
   const [drawer, setDrawer] = useState(null);
   const [saveError, setSaveError] = useState("");
@@ -128,6 +137,21 @@ export default function PortfolioPage() {
     setStatus("loading");
     setError("");
     try {
+      if (shared) {
+        const body = await fetchSharedPortfolio(sharedToken, { benchmark });
+        const {
+          transactions: ledgerRows,
+          splits: splitRows,
+          hide_money,
+          ...analysisData
+        } = body || {};
+        setLedger(Array.isArray(ledgerRows) ? ledgerRows : []);
+        setAnalysis(analysisData);
+        setSplits(Array.isArray(splitRows) ? splitRows : []);
+        setSharedHideMoney(Boolean(hide_money));
+        setStatus("ready");
+        return;
+      }
       const [rows, data, splitRows] = await Promise.all([
         fetchLedger(),
         fetchAnalysis({ benchmark }),
@@ -138,10 +162,13 @@ export default function PortfolioPage() {
       setSplits(Array.isArray(splitRows) ? splitRows : []);
       setStatus("ready");
     } catch (err) {
-      setError(err.message || "Could not load your portfolio.");
+      setError(
+        err.message ||
+          (shared ? "Could not load this portfolio." : "Could not load your portfolio."),
+      );
       setStatus("error");
     }
-  }, [benchmark]);
+  }, [benchmark, shared, sharedToken]);
 
   useEffect(() => {
     load();
@@ -348,11 +375,15 @@ export default function PortfolioPage() {
   }
 
   function toggleStealth() {
-    setStealth((current) => {
-      const next = !current;
-      persistStealth(next);
-      return next;
-    });
+    if (shared) return;
+    const next = !localStealth;
+    setLocalStealth(next);
+    persistStealth(next);
+    // Keep rapid toggles ordered so the last click wins on the server.
+    shareSyncRef.current = shareSyncRef.current
+      .catch(() => {})
+      .then(() => sharePortfolio(next))
+      .catch(() => {});
   }
 
   const stealthLabel = stealth ? "Show money amounts" : "Hide money amounts";
@@ -366,31 +397,33 @@ export default function PortfolioPage() {
           <section className="page-head" id="overview" aria-labelledby="page-title">
             <div className="head-main">
               <div>
-                <p className="eyebrow">Portfolio analysis</p>
+                <p className="eyebrow">{shared ? "Shared portfolio" : "Portfolio analysis"}</p>
                 <h1 id="page-title">Portfolio</h1>
               </div>
               <div className="head-value">
                 <p className="head-label">Total value</p>
                 <p className="head-total">
-                  <button
-                    className="stealth-toggle"
-                    type="button"
-                    aria-pressed={stealth}
-                    aria-label={stealthLabel}
-                    title={stealthLabel}
-                    onClick={toggleStealth}
-                  >
-                    <svg className="od-icon stealth-icon-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
-                      <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
-                      <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
-                      <path d="m2 2 20 20" />
-                    </svg>
-                    <svg className="od-icon stealth-icon-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  </button>
+                  {!shared ? (
+                    <button
+                      className="stealth-toggle"
+                      type="button"
+                      aria-pressed={stealth}
+                      aria-label={stealthLabel}
+                      title={stealthLabel}
+                      onClick={toggleStealth}
+                    >
+                      <svg className="od-icon stealth-icon-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+                        <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+                        <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+                        <path d="m2 2 20 20" />
+                      </svg>
+                      <svg className="od-icon stealth-icon-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    </button>
+                  ) : null}
                   <span className="head-total-amount">{money.formatMoney(summary.value || 0)}</span>
                 </p>
                 <p className={"head-change " + (todayChange >= 0 ? "gain" : "loss")}>
@@ -401,22 +434,27 @@ export default function PortfolioPage() {
                 </p>
               </div>
             </div>
-            <div className="head-actions">
-              <AddMenu
-                onSelect={(action) => {
-                  if (action === "split") setSplitOpen(true);
-                  else if (action === "import") setImportOpen(true);
-                  else {
-                    setAddKind(action === "dividend" ? "DIVIDEND" : "BUY");
-                    setAddOpen(true);
-                  }
-                }}
-              />
-            </div>
+            {!shared ? (
+              <div className="head-actions">
+                <AddMenu
+                  onSelect={(action) => {
+                    if (action === "split") setSplitOpen(true);
+                    else if (action === "import") setImportOpen(true);
+                    else {
+                      setAddKind(action === "dividend" ? "DIVIDEND" : "BUY");
+                      setAddOpen(true);
+                    }
+                  }}
+                />
+                <ShareMenu onShare={() => setShareOpen(true)} />
+              </div>
+            ) : null}
           </section>
 
           {status === "loading" ? (
-            <div className="insight"><p>Loading your portfolio…</p></div>
+            <div className="insight">
+              <p>{shared ? "Loading portfolio…" : "Loading your portfolio…"}</p>
+            </div>
           ) : null}
 
           {status === "error" ? (
@@ -430,18 +468,26 @@ export default function PortfolioPage() {
               {positions.length === 0 ? (
                 <article className="card">
                   <div className="card-head">
-                    <h2 className="card-title">No holdings yet</h2>
+                    <h2 className="card-title">{shared ? "No holdings" : "No holdings yet"}</h2>
                   </div>
-                  <p style={{ marginTop: 12, fontSize: 13.5, color: "var(--ink-soft)" }}>
-                    Add your first trade to see portfolio value, profit, monthly returns
-                    and holdings performance. Record the exact shares and price you paid,
-                    or import a spreadsheet from your broker.
-                  </p>
-                  <div className="card-foot">
-                    <button className="foot-btn" type="button" onClick={() => setAddOpen(true)}>
-                      Add transaction <span className="arrow" aria-hidden="true">→</span>
-                    </button>
-                  </div>
+                  {shared ? (
+                    <p style={{ marginTop: 12, fontSize: 13.5, color: "var(--ink-soft)" }}>
+                      This portfolio has no holdings yet.
+                    </p>
+                  ) : (
+                    <>
+                      <p style={{ marginTop: 12, fontSize: 13.5, color: "var(--ink-soft)" }}>
+                        Add your first trade to see portfolio value, profit, monthly returns
+                        and holdings performance. Record the exact shares and price you paid,
+                        or import a spreadsheet from your broker.
+                      </p>
+                      <div className="card-foot">
+                        <button className="foot-btn" type="button" onClick={() => setAddOpen(true)}>
+                          Add transaction <span className="arrow" aria-hidden="true">→</span>
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </article>
               ) : (
                 <>
@@ -455,7 +501,7 @@ export default function PortfolioPage() {
                     insight={insight}
                     onInfo={setInfoKey}
                     onDetails={() => setDrawer("value")}
-                    onCsv={() => downloadCsv("portfolio-value.csv", drawerCsv("value"))}
+                    onCsv={shared && stealth ? undefined : () => downloadCsv("portfolio-value.csv", drawerCsv("value"))}
                     onSelectBenchmark={() => setBenchOpen(true)}
                     onTutorial={() => setInfoKey("value")}
                   />
@@ -470,7 +516,7 @@ export default function PortfolioPage() {
                     onCompare={() => setCompare((value) => !value)}
                     onInfo={setInfoKey}
                     onDetails={() => setDrawer("perf")}
-                    onCsv={() => downloadCsv("portfolio-performance.csv", drawerCsv("perf"))}
+                    onCsv={shared && stealth ? undefined : () => downloadCsv("portfolio-performance.csv", drawerCsv("perf"))}
                     onSelectBenchmark={() => setBenchOpen(true)}
                   />
 
@@ -483,7 +529,7 @@ export default function PortfolioPage() {
                     compare={compare}
                     onInfo={setInfoKey}
                     onDetails={() => setDrawer("dyn")}
-                    onCsv={() => downloadCsv("portfolio-monthly-returns.csv", drawerCsv("dyn"))}
+                    onCsv={shared && stealth ? undefined : () => downloadCsv("portfolio-monthly-returns.csv", drawerCsv("dyn"))}
                   />
 
                   <HoldingsCard
@@ -494,7 +540,7 @@ export default function PortfolioPage() {
                     onView={setView}
                     onInfo={setInfoKey}
                     onDetails={() => setDrawer("holdings")}
-                    onCsv={() => downloadCsv("portfolio-holdings.csv", drawerCsv("holdings"))}
+                    onCsv={shared && stealth ? undefined : () => downloadCsv("portfolio-holdings.csv", drawerCsv("holdings"))}
                   />
                 </>
               )}
@@ -516,7 +562,7 @@ export default function PortfolioPage() {
                           <th>Symbol</th>
                           <th>Type</th>
                           <th>Amount</th>
-                          <th> </th>
+                          {!shared ? <th> </th> : null}
                         </tr>
                       </thead>
                       <tbody>
@@ -526,15 +572,17 @@ export default function PortfolioPage() {
                             <td className="cell-strong">{tx.symbol}</td>
                             <td>{tx.kind}</td>
                             <td>{money.formatMoney(tx.amount)}</td>
-                            <td style={{ textAlign: "right" }}>
-                              <button
-                                className="link-btn"
-                                type="button"
-                                onClick={() => handleDelete(tx.id)}
-                              >
-                                Remove
-                              </button>
-                            </td>
+                            {!shared ? (
+                              <td style={{ textAlign: "right" }}>
+                                <button
+                                  className="link-btn"
+                                  type="button"
+                                  onClick={() => handleDelete(tx.id)}
+                                >
+                                  Remove
+                                </button>
+                              </td>
+                            ) : null}
                           </tr>
                         ))}
                         {splits.map((split) => (
@@ -543,15 +591,17 @@ export default function PortfolioPage() {
                             <td className="cell-strong">{split.symbol}</td>
                             <td>SPLIT</td>
                             <td>{split.numerator}:{split.denominator}</td>
-                            <td style={{ textAlign: "right" }}>
-                              <button
-                                className="link-btn"
-                                type="button"
-                                onClick={() => handleDeleteSplit(split.id)}
-                              >
-                                Remove
-                              </button>
-                            </td>
+                            {!shared ? (
+                              <td style={{ textAlign: "right" }}>
+                                <button
+                                  className="link-btn"
+                                  type="button"
+                                  onClick={() => handleDeleteSplit(split.id)}
+                                >
+                                  Remove
+                                </button>
+                              </td>
+                            ) : null}
                           </tr>
                         ))}
                       </tbody>
@@ -593,35 +643,45 @@ export default function PortfolioPage() {
         onClose={() => setInfoKey(null)}
       />
 
-      <AddTransactionDialog
-        open={addOpen}
-        initialKind={addKind}
-        onSave={handleSave}
-        onClose={() => {
-          setAddOpen(false);
-          setSaveError("");
-        }}
-        error={saveError}
-      />
+      {!shared ? (
+        <>
+          <AddTransactionDialog
+            open={addOpen}
+            initialKind={addKind}
+            onSave={handleSave}
+            onClose={() => {
+              setAddOpen(false);
+              setSaveError("");
+            }}
+            error={saveError}
+          />
 
-      <SplitDialog
-        open={splitOpen}
-        onSave={handleSaveSplit}
-        onClose={() => {
-          setSplitOpen(false);
-          setSplitError("");
-        }}
-        error={splitError}
-      />
+          <SplitDialog
+            open={splitOpen}
+            onSave={handleSaveSplit}
+            onClose={() => {
+              setSplitOpen(false);
+              setSplitError("");
+            }}
+            error={splitError}
+          />
 
-      <ImportDialog
-        open={importOpen}
-        onClose={() => setImportOpen(false)}
-        onImported={async () => {
-          setImportOpen(false);
-          await load();
-        }}
-      />
+          <ImportDialog
+            open={importOpen}
+            onClose={() => setImportOpen(false)}
+            onImported={async () => {
+              setImportOpen(false);
+              await load();
+            }}
+          />
+
+          <ShareDialog
+            open={shareOpen}
+            hideMoney={stealth}
+            onClose={() => setShareOpen(false)}
+          />
+        </>
+      ) : null}
 
       <DetailDrawer
         open={Boolean(drawer)}
@@ -630,7 +690,11 @@ export default function PortfolioPage() {
         subtitle={drawerContent?.subtitle}
         columns={drawerContent?.columns || []}
         rows={drawerContent?.rows || []}
-        onCsv={() => drawerContent && downloadCsv(`portfolio-${drawer}.csv`, drawerContent.csv)}
+        onCsv={
+          shared && stealth
+            ? undefined
+            : () => drawerContent && downloadCsv(`portfolio-${drawer}.csv`, drawerContent.csv)
+        }
         onClose={() => setDrawer(null)}
       />
     </div>
