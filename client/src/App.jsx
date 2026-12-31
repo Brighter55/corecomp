@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react"
 import {BrowserRouter, Routes, Route} from "react-router-dom"
 import AuthenticatedRoute from "./auth/AuthenticatedRoute.jsx"
 import Landing from "./landing-page/Landing.tsx"
@@ -12,6 +13,10 @@ import DipPage from "./dip/DipPage.jsx"
 import EarningsPage from "./earnings/EarningsPage.jsx"
 import PortfolioPage from "./portfolio/PortfolioPage.jsx"
 import SharedPortfolioPage from "./portfolio/SharedPortfolioPage.jsx"
+
+// Dev-only component gallery for the design foundation. Vite replaces DEV with
+// false in production builds, so the lazy import and route are dropped there.
+const DesignGallery = import.meta.env.DEV ? lazy(() => import("./design/DesignGallery.jsx")) : null
 
 function App() {
   return (
@@ -29,6 +34,9 @@ function App() {
         <Route path="/earnings" element={<EarningsPage />} />
         <Route path="/portfolio" element={<AuthenticatedRoute><PortfolioPage /></AuthenticatedRoute>} />
         <Route path="/portfolio/share/:token" element={<SharedPortfolioPage />} />
+        {DesignGallery ? (
+          <Route path="/__design" element={<Suspense fallback={null}><DesignGallery /></Suspense>} />
+        ) : null}
       </Routes>
     </BrowserRouter>
   )

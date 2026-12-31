@@ -20,7 +20,7 @@ vi.mock("../auth/AuthProvider.jsx", async () => {
   };
 });
 
-vi.mock("../headers/LandingHeader.tsx", () => ({
+vi.mock("../design/PublicHeader.jsx", () => ({
   default: () => <div data-testid="landing-header" />,
 }));
 
@@ -32,7 +32,7 @@ vi.mock("./components/FAQ.tsx", () => ({
   default: () => <div data-testid="faq" />,
 }));
 
-vi.mock("../shared/Footer.tsx", () => ({
+vi.mock("../design/AppFooter.jsx", () => ({
   default: () => <div data-testid="footer" />,
 }));
 

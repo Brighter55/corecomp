@@ -15,7 +15,7 @@ vi.mock("recharts", async () => {
   };
 });
 
-vi.mock("../headers/product-header/ProductHeader.jsx", () => ({
+vi.mock("../design/AppHeader.jsx", () => ({
   default: () => <div data-testid="product-header" />,
 }));
 

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
 
-import ProductHeader from "../headers/product-header/ProductHeader.jsx";
+import AppHeader from "../design/AppHeader.jsx";
 import {
   buildCashflows,
   formatPctLabel,
@@ -384,7 +384,7 @@ export default function PortfolioPage({ sharedToken = null } = {}) {
   return (
     <StealthContext.Provider value={stealth}>
     <div className={"portfolio-page" + (stealth ? " is-stealth" : "")}>
-      <ProductHeader />
+      <AppHeader />
       <main id="main">
         <div className="shell">
           <section className="page-head" id="overview" aria-labelledby="page-title">

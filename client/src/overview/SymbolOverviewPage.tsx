@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+﻿import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
-import ProductHeader from "../headers/product-header/ProductHeader.jsx";
+import AppHeader from "../design/AppHeader.jsx";
 import { authenticatedClientWithRetry } from "../helpers/api.js";
 import { formatToUnits, hasStatementContent } from "../helpers/GraphsHelper.js";
 import { companyLogoUrl } from "../shared/companyLogoUrl.js";
@@ -510,7 +510,7 @@ function SymbolOverviewPage() {
 
   return (
     <div className="min-h-screen pb-10">
-      <ProductHeader />
+      <AppHeader />
       <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
         
         <main className="space-y-6 pb-6">

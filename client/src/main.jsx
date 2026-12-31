@@ -1,19 +1,19 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { GoogleOAuthProvider } from '@react-oauth/google'
-import './index.css'
+import './design/index.css'
 import App from './App.jsx'
 import { AuthProvider } from './auth/AuthProvider.jsx';
-import { ThemeProvider as CoreThemeProvider } from './theme/ThemeContext.jsx';
+import { ToastProvider } from './design/Toast.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
-      <CoreThemeProvider>
+      <ToastProvider>
         <AuthProvider>
           <App />
         </AuthProvider>
-      </CoreThemeProvider>
+      </ToastProvider>
     </GoogleOAuthProvider>
   </StrictMode>,
 )

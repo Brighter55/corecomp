@@ -1,8 +1,8 @@
-import { useLocation, useNavigate } from "react-router-dom";
+﻿import { useLocation, useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
 import { useAuth } from "./auth/AuthProvider.jsx";
-import LandingHeader from "./headers/LandingHeader.tsx";
-import Footer from "./shared/Footer.tsx";
+import PublicHeader from "./design/PublicHeader.jsx";
+import AppFooter from "./design/AppFooter.jsx";
 import { authenticatedClient } from "./helpers/api.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -28,7 +28,7 @@ function Login() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-main)]">
-      <LandingHeader />
+      <PublicHeader />
 
       <main className="mx-auto flex w-full max-w-6xl items-center justify-center px-4 pb-14">
         <Card className="w-full max-w-md rounded-[28px] border border-white/10 bg-white/5 text-[var(--text-main)] shadow-[0_16px_40px_rgba(0,0,0,0.25)]">
@@ -65,7 +65,7 @@ function Login() {
       </main>
 
       <div className="mx-auto w-full max-w-6xl px-4 pb-10">
-        <Footer />
+        <AppFooter />
       </div>
     </div>
   );

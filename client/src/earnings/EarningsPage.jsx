@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import ProductHeader from "../headers/product-header/ProductHeader.jsx";
-import Footer from "../shared/Footer.tsx";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
+import AppHeader from "../design/AppHeader.jsx";
+import AppFooter from "../design/AppFooter.jsx";
 import { authenticatedClient } from "../helpers/api.js";
 import EarningsToolbar from "./components/EarningsToolbar.jsx";
 import WeeklyBoard from "./components/WeeklyBoard.jsx";
@@ -154,7 +154,7 @@ function EarningsPage() {
 
     return (
         <div className="min-h-screen pb-10">
-            <ProductHeader />
+            <AppHeader />
 
             <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
                 <main className="space-y-8">
@@ -183,7 +183,7 @@ function EarningsPage() {
 
                 {/* Footer carries its own spacing but no top gap. */}
                 <div className="mt-16">
-                    <Footer />
+                    <AppFooter />
                 </div>
             </div>
         </div>

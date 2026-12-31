@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { TrendingDown, TrendingUp, X } from "lucide-react";
-import ProductHeader from "../headers/product-header/ProductHeader.jsx";
+import AppHeader from "../design/AppHeader.jsx";
 import GraphCard from "../overview/components/GraphCard.jsx";
 import { cn } from "../lib/utils.ts";
 import { authenticatedClient } from "../helpers/api.js";
 import Explanation from "../shared/Explanation.jsx";
-import Footer from "../shared/Footer.tsx";
+import AppFooter from "../design/AppFooter.jsx";
 import DipColumnChart from "./components/DipColumnChart.jsx";
 import WatchlistSidebar from "./components/WatchlistSidebar.jsx";
 import { useDipWatchlist } from "./useDipWatchlist.js";
@@ -209,7 +209,7 @@ function DipPage() {
 
     return (
         <div className="min-h-screen pb-10">
-            <ProductHeader />
+            <AppHeader />
 
             <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
                 <main className="space-y-8">
@@ -305,7 +305,7 @@ function DipPage() {
                 {/* Footer carries its own space-y-6 but no top gap; Landing gets that
                     from a parent space-y-20, which this wrapper does not have. */}
                 <div className="mt-16">
-                    <Footer />
+                    <AppFooter />
                 </div>
             </div>
         </div>

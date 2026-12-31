@@ -1,5 +1,5 @@
-import LandingHeader from "./headers/LandingHeader.tsx";
-import Footer from "./shared/Footer.tsx";
+﻿import PublicHeader from "./design/PublicHeader.jsx";
+import AppFooter from "./design/AppFooter.jsx";
 
 const versions = [
     {
@@ -194,7 +194,7 @@ const versions = [
 function Upcoming() {
     return (
         <div className="min-h-screen pb-12">
-            <LandingHeader />
+            <PublicHeader />
             <div className="mx-auto max-w-6xl px-4">
                 <div className="space-y-10">
                     <div className="space-y-6">
@@ -213,7 +213,7 @@ function Upcoming() {
                             </div>
                         ))}
                     </div>
-                    <Footer />
+                    <AppFooter />
                 </div>
             </div>
         </div>

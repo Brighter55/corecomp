@@ -8,7 +8,7 @@ import { addDays, mondayOf, monthLabel, monthlyWindow, todayIso, weeklyWindow } 
 
 // The real header pulls in auth, theme and the market search; none of that is
 // what this page is being tested for.
-vi.mock("../headers/product-header/ProductHeader.jsx", () => ({
+vi.mock("../design/AppHeader.jsx", () => ({
     default: () => <div data-testid="product-header" />,
 }));
 
@@ -248,7 +248,7 @@ describe("EarningsPage", () => {
         expect(lastPayload.start).toBe(mondayOf(lastPayload.start));
 
         // And the toolbar names the month the grid covers.
-        expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(monthLabel(todayIso()));
+        expect(screen.getByRole("heading", { level: 2, name: monthLabel(todayIso()) })).toBeInTheDocument();
     });
 
     test("shows an alert when the window cannot be loaded", async () => {

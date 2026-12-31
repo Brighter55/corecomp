@@ -1,0 +1,106 @@
+/* CoreComp — shared design tokens (Meta Store language, brand green #36453b). */
+:root {
+  --bg: #ffffff;
+  --surface: #f7f8fa;
+  --surface-warm: #f2f0e6;
+
+  --fg: #1c2b33;
+  --fg-2: #5d6c7b;
+  --muted: #65676b;
+  --meta: #8595a4;
+
+  --border: #ced0d4;
+  --border-soft: #dee3e9;
+
+  --accent: #36453b;
+  --accent-on: #ffffff;
+  --accent-hover: #2a372e;
+  --accent-active: #222d26;
+
+  --success: #31a24c;
+  --warn: #f7b928;
+  --danger: #e41e3f;
+
+  --font-display: "Optimistic VF", "Optimistic", Inter, Montserrat, Helvetica, Arial, "Noto Sans", sans-serif;
+  --font-body: "Optimistic VF", "Optimistic", Inter, Montserrat, Helvetica, Arial, "Noto Sans", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 28px;
+  --text-2xl: 36px;
+  --text-3xl: 48px;
+  --text-4xl: 64px;
+
+  --leading-body: 1.5;
+  --leading-tight: 1.16;
+  --tracking-display: -0.01em;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --section-y-desktop: 80px;
+  --section-y-tablet: 64px;
+  --section-y-phone: 48px;
+
+  --radius-sm: 8px;
+  --radius-md: 20px;
+  --radius-lg: 24px;
+  --radius-pill: 100px;
+
+  --elev-flat: none;
+  --elev-ring: 0 0 0 1px var(--border);
+  --elev-raised:
+    0 12px 28px 0 rgba(0, 0, 0, 0.2),
+    0 2px 4px 0 rgba(0, 0, 0, 0.1);
+
+  --focus-ring: 0 0 0 3px color-mix(in oklab, var(--accent), transparent 70%);
+
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  --container-max: 1440px;
+  --container-gutter-desktop: 40px;
+  --container-gutter-tablet: 24px;
+  --container-gutter-phone: 16px;
+
+  --dark-bg: #1c1e21;
+  --dark-fg: #ffffff;
+  --dark-fg-2: #a9b6c2;
+  --dark-border: rgba(255, 255, 255, 0.14);
+  --dark-hover: rgba(255, 255, 255, 0.07);
+  --dark-active: rgba(255, 255, 255, 0.12);
+  --accent-on-dark: #a6ccb5;
+  --accent-soft: rgba(54, 69, 59, 0.08);
+  --accent-soft-strong: rgba(54, 69, 59, 0.16);
+  --accent-bar: rgba(54, 69, 59, 0.3);
+  --success-text: #007d1e;
+  --success-soft: rgba(49, 162, 76, 0.13);
+  --danger-text: #c80a28;
+  --danger-soft: rgba(228, 30, 63, 0.09);
+  --warn-text: #7a5200;
+  --warn-soft: rgba(247, 185, 40, 0.18);
+  --info-soft: rgba(54, 69, 59, 0.09);
+  --overlay: rgba(0, 0, 0, 0.6);
+  --nav-bg: rgba(255, 255, 255, 0.88);
+  --hairline: rgba(28, 43, 51, 0.08);
+  --shadow-card: 0 12px 28px 0 rgba(0, 0, 0, 0.08), 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+  --shadow-soft: 0 1px 2px rgba(16, 24, 32, 0.04), 0 8px 24px rgba(16, 24, 32, 0.05);
+  --header-h: 64px;
+
+  /* chart helpers */
+  --chart-up: #4f8f63;
+  --chart-down: #d98a8a;
+  --chart-grid: rgba(28, 43, 51, 0.09);
+  --chart-benchmark: #b98428;
+  --chart-invested: #6b7280;
+}

@@ -1,7 +1,7 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
+﻿import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import ProductHeader from "../headers/product-header/ProductHeader.jsx";
+import AppHeader from "../design/AppHeader.jsx";
 import SymbolSearch from "../shared/SymbolSearch.jsx";
 import SectionHeader from "./components/SectionHeader.tsx";
 import Sparkline from "./components/Sparkline.tsx";
@@ -121,7 +121,7 @@ function OverviewPage() {
 
   return (
     <div className="min-h-screen pb-10">
-      <ProductHeader />
+      <AppHeader />
       <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
         <main className="space-y-12 pb-6">
           <section className="pt-20">

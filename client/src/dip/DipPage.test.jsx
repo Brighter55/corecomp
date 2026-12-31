@@ -17,7 +17,7 @@ vi.mock("recharts", async () => {
 
 // The real header pulls in auth, theme and the market search; none of that is
 // what this page is being tested for.
-vi.mock("../headers/product-header/ProductHeader.jsx", () => ({
+vi.mock("../design/AppHeader.jsx", () => ({
   default: () => <div data-testid="product-header" />,
 }));
 

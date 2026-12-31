@@ -16,7 +16,7 @@ vi.mock("../helpers/api.js", async () => {
   };
 });
 
-vi.mock("../headers/product-header/ProductHeader.jsx", () => ({
+vi.mock("../design/AppHeader.jsx", () => ({
   default: () => <div data-testid="product-header">Product Header</div>,
 }));
 

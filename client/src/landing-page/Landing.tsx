@@ -1,9 +1,9 @@
-import { useNavigate } from "react-router-dom";
+﻿import { useNavigate } from "react-router-dom";
 import { Check } from "lucide-react";
-import LandingHeader from "../headers/LandingHeader.tsx";
+import PublicHeader from "../design/PublicHeader.jsx";
 import FAQ from "./components/FAQ.tsx";
 import DataSection from "./components/DataSection.tsx";
-import Footer from "../shared/Footer.tsx";
+import AppFooter from "../design/AppFooter.jsx";
 import { Button } from "../components/ui/button";
 import { useAuth } from "../auth/AuthProvider.jsx";
 
@@ -14,7 +14,7 @@ function Landing() {
   return (
     <main className="pb-10">
       <section className="overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
-        <LandingHeader />
+        <PublicHeader />
         <section id="hero" className="mx-auto flex min-h-[34rem] max-w-6xl items-center justify-center px-4 pb-10 pt-15 md:min-h-[42rem]">
           <div className="space-y-8 text-center">
             <h1 className="mx-auto w-full font-display text-4xl font-bold tracking-[-0.03em] md:w-[72%] md:text-6xl">
@@ -105,7 +105,7 @@ function Landing() {
           <FAQ />
         </section>
 
-        <Footer />
+        <AppFooter />
       </div>
     </main>
   );

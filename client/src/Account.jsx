@@ -1,5 +1,5 @@
-import { useNavigate } from "react-router-dom";
-import ProductHeader from "./headers/product-header/ProductHeader.jsx";
+﻿import { useNavigate } from "react-router-dom";
+import AppHeader from "./design/AppHeader.jsx";
 import { authenticatedClient } from "./helpers/api.js";
 import { useAuth } from "./auth/AuthProvider.jsx";
 import { Button } from "./components/ui/button";
@@ -17,7 +17,7 @@ function Account() {
 
     return (
         <div className="min-h-screen">
-            <ProductHeader />
+            <AppHeader />
             <div className="mx-auto max-w-6xl px-4 pb-12">
                 <div className="space-y-2">
                     <TwoColumn>

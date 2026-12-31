@@ -17,7 +17,6 @@ import {
     formatVariance,
     formatVarianceTick,
 } from "../dipChartHelpers.js";
-import { useTheme } from "../../theme/ThemeContext.jsx";
 
 // Every column is anchored on the zero line, so a negative variance hangs below
 // it and a positive one rises above. Recharts' built-in label positions can only
@@ -40,7 +39,7 @@ function EndOfColumnLabel(props) {
             x={x + width / 2}
             y={isDip ? columnBottom + 15 : columnTop - 7}
             textAnchor="middle"
-            fill="var(--text-main)"
+            fill="var(--fg)"
             fontSize={12}
         >
             {formatVariance(value)}
@@ -49,25 +48,20 @@ function EndOfColumnLabel(props) {
 }
 
 function DipColumnChart({ rows }) {
-    // The column fill is computed per row rather than taken from a custom
-    // property, so the theme has to be named here. Everything else on the chart
-    // still reads var(--...) and flips on its own.
-    const { theme } = useTheme();
-
     return (
         <ResponsiveContainer width="100%" height="100%">
             <BarChart data={rows} margin={{ top: 24, right: 12, bottom: 8, left: 4 }}>
                 <CartesianGrid
                     strokeDasharray="3 3"
                     vertical={false}
-                    stroke="var(--main-dry-sage)"
-                    opacity={0.25}
+                    stroke="var(--chart-grid)"
+                    opacity={0.6}
                 />
                 <XAxis
                     dataKey="symbol"
                     type="category"
                     interval={0}
-                    stroke="var(--text-main)"
+                    stroke="var(--fg-2)"
                     tick={{ fontSize: 12 }}
                     tickLine={false}
                 />
@@ -76,14 +70,14 @@ function DipColumnChart({ rows }) {
                     domain={VARIANCE_DOMAIN}
                     ticks={VARIANCE_TICKS}
                     interval={0}
-                    stroke="var(--text-main)"
+                    stroke="var(--fg-2)"
                     tick={{ fontSize: 12 }}
                     tickLine={false}
                     tickFormatter={formatVarianceTick}
                 />
-                <ReferenceLine y={0} stroke="var(--main-dry-sage)" strokeDasharray="4 4" />
+                <ReferenceLine y={0} stroke="var(--border)" strokeDasharray="4 4" />
                 <Tooltip
-                    cursor={{ fill: "var(--surface-soft)" }}
+                    cursor={{ fill: "var(--surface)" }}
                     formatter={(value) => [formatVariance(value), "Variance vs SMA"]}
                 />
                 {/* minPointSize keeps the flat 0% rows visible: Recharts renders
@@ -96,7 +90,7 @@ function DipColumnChart({ rows }) {
                     minPointSize={1}
                 >
                     {rows.map((row) => (
-                        <Cell key={row.symbol} fill={barColorFor(row.variance, theme)} />
+                        <Cell key={row.symbol} fill={barColorFor(row.variance, "light")} />
                     ))}
                     <LabelList dataKey="variance" content={EndOfColumnLabel} />
                 </Bar>

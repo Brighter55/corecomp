@@ -1,11 +1,11 @@
-import LandingHeader from "./headers/LandingHeader.tsx";
-import Footer from "./shared/Footer.tsx";
+﻿import PublicHeader from "./design/PublicHeader.jsx";
+import AppFooter from "./design/AppFooter.jsx";
 
 
 function PrivacyPolicy() {
     return (
         <div className="min-h-screen pb-12">
-            <LandingHeader />
+            <PublicHeader />
             <div className="mx-auto max-w-6xl px-4">
                 <div className="space-y-10">
                     <div className="space-y-4">
@@ -38,7 +38,7 @@ function PrivacyPolicy() {
                           If you have any concerns, contact us at <a className="font-bold text-[var(--main-brown)]" href="mailto: support@corecomp.cc">support@corecomp.cc</a>
                         </p>
                     </div>
-                    <Footer />
+                    <AppFooter />
                 </div>
             </div>
         </div>
