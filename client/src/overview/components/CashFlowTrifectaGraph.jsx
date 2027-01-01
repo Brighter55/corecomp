@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import ReportChartCard, { ReportChartSkeleton } from "./ReportChartCard.jsx";
 import LineChart from "../../design/charts/LineChart.jsx";
-import { filterReports, formatToUnits } from "../../helpers/GraphsHelper.js";
+import { filterReports, formatToUnits, formatAxisDate } from "../../helpers/GraphsHelper.js";
 
 const explanation = (
     <div className="space-y-4">
@@ -148,6 +148,7 @@ function CashFlowTrifectaGraph({ statement, period }) {
         ]}
         zeroLine
         format={formatToUnits}
+        xFormat={(label) => formatAxisDate(label, period)}
         width={560}
         height={210}
       />

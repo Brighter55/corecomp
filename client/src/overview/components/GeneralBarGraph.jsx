@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import ReportChartCard, { ReportChartSkeleton } from "./ReportChartCard.jsx";
 import BarChart from "../../design/charts/BarChart.jsx";
-import { filterReports, getPercentChange, formatToUnits, hasAnyValue } from "../../helpers/GraphsHelper.js";
+import { filterReports, getPercentChange, formatToUnits, formatAxisDate, hasAnyValue } from "../../helpers/GraphsHelper.js";
 
 function resolveReports(statement, period, timeRange, xDataKey = "fiscalDateEnding") {
   if (!statement) return [];
@@ -87,6 +87,7 @@ export default function GeneralBarGraph({
         zeroLine
         format={tipFormat}
         axisFormat={axisFormat}
+        xFormat={(label) => formatAxisDate(label, period)}
         tipTitle={(category) => category.label}
         width={560}
         height={200}

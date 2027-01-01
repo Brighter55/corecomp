@@ -1,5 +1,5 @@
 
-import { filterReports, formatToUnits, getEndIndex, getPercentChange, hasAnyValue, hasStatementContent } from './GraphsHelper.js';
+import { filterReports, formatToUnits, formatAxisDate, getEndIndex, getPercentChange, hasAnyValue, hasStatementContent } from './GraphsHelper.js';
 
 describe("formatValue", () => {
     // positive value
@@ -373,6 +373,27 @@ describe("hasAnyValue", () => {
 
     test("false for an empty array", () => {
         expect(hasAnyValue([], "eps")).toBe(false);
+    });
+});
+
+describe("formatAxisDate", () => {
+    test("shortens quarterly dates to month and two-digit year", () => {
+        expect(formatAxisDate("2024-12-26", "quarterly")).toBe("Dec '24");
+        expect(formatAxisDate("2026-09-26", "quarterly")).toBe("Sep '26");
+    });
+
+    test("uses only the year for annual dates", () => {
+        expect(formatAxisDate("2024-12-26", "annually")).toBe("2024");
+    });
+
+    test("shortens monthly dates when no period is given", () => {
+        expect(formatAxisDate("2024-01-31")).toBe("Jan '24");
+    });
+
+    test("passes non-date and missing labels through", () => {
+        expect(formatAxisDate("AAPL")).toBe("AAPL");
+        expect(formatAxisDate("2024")).toBe("2024");
+        expect(formatAxisDate(null)).toBe("");
     });
 });
 

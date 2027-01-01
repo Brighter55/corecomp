@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import ChartTip from "./ChartTip.jsx";
-import { niceTicks, round } from "./chartUtils.js";
+import { niceTicks, round, xLabelStep } from "./chartUtils.js";
 import { useChartTip } from "./useChartTip.js";
 
 export default function BarChart({
@@ -151,6 +151,8 @@ export default function BarChart({
   const valueTexts = [];
   const xLabels = [];
   const hits = [];
+  const formattedXLabels = categories.map((c) => (xFormat ? xFormat(c.label, c) : c.label));
+  const labelStep = xLabelStep(formattedXLabels, band, maxXLabels);
 
   categories.forEach((c, ci) => {
     const cx = xCenter(ci);
@@ -232,13 +234,10 @@ export default function BarChart({
       );
     }
 
-    // Long histories (20+ fiscal years) would overlap every label; show evenly
-    // spaced ones instead. Short series (<= maxXLabels) keep every label.
-    const labelStep = Math.max(1, Math.ceil(categories.length / maxXLabels));
     if (ci % labelStep === 0) {
       xLabels.push(
         <text key={`xlabel-${ci}`} className="cc-axis-label" x={round(cx)} y={height - 8} textAnchor="middle">
-          {xFormat ? xFormat(c.label, c) : c.label}
+          {formattedXLabels[ci]}
         </text>,
       );
     }

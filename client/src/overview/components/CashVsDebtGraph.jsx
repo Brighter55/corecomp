@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import ReportChartCard, { ReportChartSkeleton } from "./ReportChartCard.jsx";
 import BarChart from "../../design/charts/BarChart.jsx";
-import { filterReports, getPercentChange, formatToUnits } from "../../helpers/GraphsHelper.js";
+import { filterReports, getPercentChange, formatToUnits, formatAxisDate } from "../../helpers/GraphsHelper.js";
 
 const explanation = (
     <div className="space-y-3">
@@ -108,6 +108,7 @@ function CashVsDebtGraph({ statement, period }) {
         ]}
         format={formatToUnits}
         axisFormat={formatToUnits}
+        xFormat={(label) => formatAxisDate(label, period)}
         tipTitle={(category) => category.label}
         width={560}
         height={200}

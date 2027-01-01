@@ -100,6 +100,21 @@ const UNIT_TIERS = [
     { threshold: 1_000_000, divisor: 1_000_000, suffix: "M" },
 ];
 
+const AXIS_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// Short form for date labels on chart x-axes. Tooltips keep the full ISO date.
+// Annual reports show just the year because fiscal year-end months vary.
+export function formatAxisDate(value, period) {
+    const text = String(value ?? "");
+    const match = /^(\d{4})-(\d{2})(?:-\d{2})?/.exec(text);
+    if (!match) return text;
+    const [, year, month] = match;
+    if (period === "annually") return year;
+    const monthIndex = Number(month) - 1;
+    if (monthIndex < 0 || monthIndex > 11) return text;
+    return `${AXIS_MONTHS[monthIndex]} '${year.slice(-2)}`;
+}
+
 // receive string integer
 // `prefix` is applied only when a tier matches, so a count that is not money can
 // reuse the same thresholds: formatToUnits(value, { prefix: "" }).

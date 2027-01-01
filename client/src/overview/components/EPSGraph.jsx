@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import ReportChartCard, { ReportChartSkeleton } from "./ReportChartCard.jsx";
 import LineChart from "../../design/charts/LineChart.jsx";
-import { filterReports, getPercentChange } from "../../helpers/GraphsHelper.js";
+import { filterReports, getPercentChange, formatAxisDate } from "../../helpers/GraphsHelper.js";
 
 const explanation = (
     <div className="space-y-3">
@@ -82,6 +82,7 @@ function EPSGraph({ statement, period }) {
         ]}
         showLine={false}
         pointRadius={4.5}
+        xFormat={(label) => formatAxisDate(label, period)}
         format={(value) => `$${Number(value).toFixed(2)}`}
         width={560}
         height={210}
