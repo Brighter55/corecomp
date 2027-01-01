@@ -1,50 +1,42 @@
 /**
- * The date a graph tooltip shows, in light mode.
+ * Chart tooltips: the date a graph tooltip shows must be readable.
  *
- * Recharts paints its default tooltip as a hard-coded white box, and the label
- * (the period/date) names no colour of its own -- it inherits GraphCard's
- * `text-[var(--main-pine-teal)]`. Light mode flips that token to #F6FBF4, so the
- * date was white-on-white: in the DOM, invisible on screen. Dark mode never had
- * the problem, because there the same token is already dark (#344e41).
+ * The redesigned charts paint their own tooltip (`.cc-tip`): a dark pill with a
+ * white title line and muted value rows, so the date can never end up
+ * white-on-white. jsdom cannot check painted colours against the real
+ * stylesheet, so the contrast check lives here.
  *
- * jsdom cannot see any of this: Vitest does not process index.css, and jsdom does
- * not resolve var() anyway. Only a real browser with the real stylesheet can say
- * what colour the date actually paints, which is why this lives in the browser
- * suite rather than next to the graph components.
- *
- * The landing page renders these same graph components from inlined sample data,
- * so the first spec costs no API calls and no anonymous quota. The second needs
- * /overview, because NetIncomeVsOcfGraph paints its own tooltip box instead of
- * using Recharts' default one.
+ * The landing page renders the real graph components from inlined sample data,
+ * so the first spec costs no API calls and no anonymous quota. The second uses
+ * the net income vs operating cash flow grouped chart on /overview.
  */
 import { expect, test } from '../fixtures';
 
-/** #46544B -- the colour the date is pinned to, per index.css. */
-const LIGHT_MODE_TOOLTIP_DATE = 'rgb(70, 84, 75)';
+const DARK_TIP_BACKGROUND = 'rgb(28, 30, 33)';
+const WHITE_TITLE = 'rgb(255, 255, 255)';
 
-test('the default tooltip date is readable in light mode', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('corecomp-theme', 'light'));
+test('the landing sample chart tooltip date is readable', async ({ page }) => {
   await page.goto('/');
 
-  // Without this the colour assertion below could pass while reading the wrong
-  // theme's stylesheet, which is exactly the bug being guarded against.
-  await expect(page.locator('html')).toHaveClass(/theme-light/);
-
-  // "Income" is the tab that mounts first and it draws no tooltip, so switch to
-  // one that does.
+  // "Income" is the tab that mounts first and draws bars, not a line; switch to
+  // the pricing tab whose line chart shows a dated tooltip on hover.
   await page.getByRole('tab', { name: 'Price Data' }).click();
 
-  const chart = page.locator('.recharts-wrapper').first();
+  const chart = page.locator('.cc-chart[aria-label="Adjusted Monthly Pricing chart"]');
   await expect(chart).toBeVisible();
-  await chart.hover();
+  const box = await chart.boundingBox();
+  if (!box) throw new Error('chart has no box');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 
-  const label = page.locator('.recharts-tooltip-label');
-  await expect(label).toBeVisible();
-  await expect(label).toHaveCSS('color', LIGHT_MODE_TOOLTIP_DATE);
+  const tooltip = page.locator('.cc-tip.is-visible');
+  await expect(tooltip).toBeVisible();
+  const title = tooltip.locator('strong');
+  await expect(title).not.toBeEmpty();
+  await expect(tooltip).toHaveCSS('background-color', DARK_TIP_BACKGROUND);
+  await expect(title).toHaveCSS('color', WHITE_TITLE);
 });
 
-test('the custom Net Income Vs OCF tooltip date is readable in light mode', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('corecomp-theme', 'light'));
+test('the Net Income Vs OCF tooltip date is readable', async ({ page }) => {
   await page.goto('/overview/IBM');
 
   // Same settle signal overview.spec.ts uses: the placeholder is replaced once
@@ -52,28 +44,20 @@ test('the custom Net Income Vs OCF tooltip date is readable in light mode', asyn
   await expect(page.getByText('Loading company name...')).toHaveCount(0);
   await expect(page.getByText('INTERNATIONAL BUSINESS MACHINES CORP')).toBeVisible();
 
-  // Only the Income Statement accordion is open by default.
-  await page.getByRole('button', { name: 'Cash Flow Statement' }).click();
+  // Only the Income Statement section is open by default.
+  await page.getByRole('button', { name: 'View Cash Flow Statement' }).click();
 
-  // `:has()` narrows to cards that actually draw a chart, and `.last()` picks the
-  // innermost match -- the GraphCard itself, not the page that contains it.
-  const card = page.locator('div:has(.recharts-wrapper):has-text("Net Income Vs OCF")').last();
+  const card = page
+    .locator('.sym-chart-card')
+    .filter({ has: page.getByRole('heading', { name: 'Net Income Vs OCF' }) });
   await expect(card).toBeVisible();
-  await card.locator('.recharts-wrapper').hover();
 
-  // Scoped to the card: the accordion holds ten charts, each with its own
-  // tooltip wrapper, so a page-level locator trips strict mode.
-  const tooltip = card.locator('.recharts-tooltip-wrapper');
+  await card.locator('.cc-hit').first().hover();
+
+  const tooltip = page.locator('.cc-tip.is-visible');
   await expect(tooltip).toBeVisible();
-
-  // This tooltip is a themed card rather than Recharts' white box, so the date
-  // has to be readable in BOTH themes -- it takes --text-main, not the pinned
-  // #46544B above. The date is the first text painted, and it sits directly in
-  // the element that carries the colour.
-  const dateColour = await tooltip.evaluate((el) => {
-    const first = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode();
-    return first?.parentElement ? getComputedStyle(first.parentElement).color : null;
-  });
-
-  expect(dateColour).toBe('rgb(54, 69, 59)'); // --text-main in light mode
+  const title = tooltip.locator('strong');
+  await expect(title).toHaveText(/\d{4}-\d{2}-\d{2}/);
+  await expect(tooltip).toHaveCSS('background-color', DARK_TIP_BACKGROUND);
+  await expect(title).toHaveCSS('color', WHITE_TITLE);
 });

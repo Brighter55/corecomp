@@ -1,31 +1,49 @@
-import { useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { CircleHelp } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-function Explanation({ explanation, maxWidth = 500 }) {
-    const [open, setOpen] = useState(false);
+/**
+ * Info button with a popover that explains a chart or figure.
+ * Uses the design system's `.info-btn` + `.info-pop`; the explanation content
+ * keeps its authored markup and is styled inside `.explanation`.
+ */
+function Explanation({ explanation, label = "Show explanation" }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
 
-    return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-                <button
-                    type="button"
-                    aria-label="Show explanation"
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--main-pine-teal)] transition-colors hover:bg-[rgba(88,129,87,0.12)]"
-                >
-                    <CircleHelp className="h-4 w-4 text-[var(--text-main)]" />
-                </button>
-            </PopoverTrigger>
-            <PopoverContent
-                align="center"
-                sideOffset={8}
-                className="p-4"
-                style={{ maxWidth: `${maxWidth}px`, width: "auto", backgroundColor: "var(--bg-main)" }}
-            >
-                {explanation}
-            </PopoverContent>
-        </Popover>
-    );
+  useEffect(() => {
+    if (!open) return undefined;
+    function onPointerDown(event) {
+      if (wrapRef.current && !wrapRef.current.contains(event.target)) setOpen(false);
+    }
+    function onKeyDown(event) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div className="info-wrap" ref={wrapRef}>
+      <button
+        type="button"
+        className="info-btn"
+        aria-label={label}
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <CircleHelp aria-hidden="true" />
+      </button>
+      {open ? (
+        <div className="info-pop" role="dialog" aria-label={label}>
+          <div className="explanation">{explanation}</div>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 export default Explanation;

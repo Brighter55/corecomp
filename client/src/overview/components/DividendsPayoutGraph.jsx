@@ -1,9 +1,8 @@
-import { useState, useMemo } from "react";
-import { BarChart, Bar, Rectangle, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import GraphCard from "./GraphCard.jsx"
-import GraphTitle from "./GraphTitle.jsx"
-import {filterReports, getPercentChange} from "../../helpers/GraphsHelper.js"
-import { TrendingUp, TrendingDown } from "lucide-react";
+﻿import { TrendingUp, TrendingDown } from "lucide-react";
+import { useMemo, useState } from "react";
+import ReportChartCard, { ReportChartSkeleton } from "./ReportChartCard.jsx";
+import BarChart from "../../design/charts/BarChart.jsx";
+import { filterReports, getPercentChange } from "../../helpers/GraphsHelper.js";
 
 const explanation = (
     <div className="space-y-3">
@@ -33,88 +32,60 @@ const explanation = (
     </div>
 )
 
-function DividendsPayoutGraph({ statement, period }) {
-    const [timeRange, setTimeRange] = useState("all");
-    const [graphClicked, setGraphClicked] = useState(false);
-
-    const reports = useMemo(() => {
-        if (!statement) return [];
-        if (Array.isArray(statement) && statement.length === 0) return [];
-
-        return filterReports(statement["data"] ?? [], timeRange, "ex_dividend_date");
-    }, [statement, timeRange, period]);
-
-    const percentChange = useMemo(() => {
-        if (reports.length === 0) {
-            return NaN;
-        }
-        const percentChange = getPercentChange(reports, "amount");
-        return percentChange;
-    }, [reports]);
-
-    // Keep only rows with a usable dividend amount so non-payers (empty "data" or
-    // all-"None" amounts) render a "No data" card instead of a hollow chart.
-    const chartData = useMemo(
-        () =>
-            reports.filter((report) => {
-                const raw = report.amount;
-                if (raw === null || raw === undefined) return false;
-                if (typeof raw === "string" && (raw.trim().toLowerCase() === "none" || raw.trim() === "")) {
-                    return false;
-                }
-                return Number.isFinite(Number(raw));
-            }),
-        [reports]
-    );
-
-    if (statement === null) {
-        return (
-            <div className="flex-1">
-                <div className="h-80 w-full min-w-[21rem] animate-pulse rounded-[10px] bg-[rgba(163,177,138,0.25)] sm:h-[25rem]" />
-            </div>
-        );
-    }
-    if (Array.isArray(statement) && statement.length === 0) {
-        return null;
-    }
-    if (chartData.length === 0) {
-        return null;
-    }
-
-    return (
-        <div className="flex-1">
-            <GraphCard graphClicked={graphClicked}>
-                <GraphTitle
-                    title="Dividend Payouts"
-                    explanation={explanation}
-                    percentChange={percentChange}
-                    timeRange={timeRange}
-                    setTimeRange={setTimeRange}
-                    graphClicked={graphClicked}
-                    setGraphClicked={setGraphClicked}
-                />
-                <div onClick={() => {setGraphClicked(true);}} className="min-h-0 w-full flex-1">
-                    <ResponsiveContainer>
-                        <BarChart
-                            data={chartData}
-                            margin={{
-                            top: 5,
-                            right: 30,
-                            left: 20,
-                            bottom: 5,
-                            }}
-                        >
-                            <CartesianGrid strokeDasharray="" vertical={false} stroke="var(--main-dry-sage)" />
-                            <XAxis dataKey="ex_dividend_date" interval="equidistantPreserveStart" stroke="var(--text-main)" tick={{fontSize: 12}}/>
-                            <YAxis stroke="var(--text-main)" tickFormatter={(value) => (Number.isFinite(Number(value)) ? `$${value}` : "--")}/>
-                            <Tooltip formatter={(value) => (Number.isFinite(Number(value)) ? `$${value}` : "--")}/>
-                            <Bar dataKey="amount" fill="#588157" activeBar={<Rectangle fill="#A3B18A"/>}/>
-                        </BarChart>
-                    </ResponsiveContainer>
-                </div>
-            </GraphCard>
-        </div>
-    )
+function isUsable(value) {
+  if (value === null || value === undefined) return false;
+  if (typeof value === "string" && (value.trim().toLowerCase() === "none" || value.trim() === "")) return false;
+  return Number.isFinite(Number(value));
 }
 
-export default DividendsPayoutGraph
+function DividendsPayoutGraph({ statement, period }) {
+  const [timeRange, setTimeRange] = useState("all");
+
+  const reports = useMemo(() => {
+    if (!statement) return [];
+    if (Array.isArray(statement) && statement.length === 0) return [];
+    return filterReports(statement.data ?? [], timeRange, "ex_dividend_date");
+  }, [statement, timeRange]);
+
+  const percentChange = useMemo(
+    () => (reports.length === 0 ? NaN : getPercentChange(reports, "amount")),
+    [reports]
+  );
+
+  // Keep only rows with a usable dividend amount so non-payers render nothing
+  // instead of a hollow chart.
+  const chartData = useMemo(() => reports.filter((report) => isUsable(report.amount)), [reports]);
+
+  if (statement === null) return <ReportChartSkeleton />;
+  if (Array.isArray(statement) && statement.length === 0) return null;
+  if (chartData.length === 0) return null;
+
+  const money = (value) => `$${Number(value).toFixed(2)}`;
+
+  return (
+    <ReportChartCard
+      title="Dividend Payouts"
+      explanation={explanation}
+      deltas={[{ value: percentChange }]}
+      frequency={period === "annually" ? "Annual" : "Quarterly"}
+      timeRange={timeRange}
+      onTimeRangeChange={setTimeRange}
+    >
+      <BarChart
+        label="Dividend Payouts chart"
+        categories={chartData.map((report) => ({
+          label: String(report.ex_dividend_date ?? ""),
+          values: { amount: Number(report.amount) },
+        }))}
+        series={[{ key: "amount", label: "Dividend", color: "var(--chart-up)" }]}
+        format={money}
+        axisFormat={(value) => `$${value}`}
+        tipTitle={(category) => category.label}
+        width={560}
+        height={200}
+      />
+    </ReportChartCard>
+  );
+}
+
+export default DividendsPayoutGraph;

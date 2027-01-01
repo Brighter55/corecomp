@@ -37,6 +37,7 @@ export default function BarChart({
   empty = "No chart data yet.",
   tip: showTipFlag = true,
   onSelect,
+  maxXLabels = 8,
 }) {
   const svgRef = useRef(null);
   const [active, setActive] = useState(null);
@@ -233,11 +234,16 @@ export default function BarChart({
       }
     }
 
-    xLabels.push(
-      <text key={`xlabel-${ci}`} className="cc-axis-label" x={round(cx)} y={height - 8} textAnchor="middle">
-        {xFormat ? xFormat(c.label, c) : c.label}
-      </text>,
-    );
+    // Long histories (20+ fiscal years) would overlap every label; show evenly
+    // spaced ones instead. Short series (<= maxXLabels) keep every label.
+    const labelStep = Math.max(1, Math.ceil(categories.length / maxXLabels));
+    if (ci % labelStep === 0) {
+      xLabels.push(
+        <text key={`xlabel-${ci}`} className="cc-axis-label" x={round(cx)} y={height - 8} textAnchor="middle">
+          {xFormat ? xFormat(c.label, c) : c.label}
+        </text>,
+      );
+    }
 
     const ariaRows = stacked
       ? []

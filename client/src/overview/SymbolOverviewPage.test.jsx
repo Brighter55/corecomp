@@ -1,5 +1,5 @@
 import SymbolOverviewPage from "./SymbolOverviewPage.tsx";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { authenticatedClientWithRetry } from "../helpers/api.js";
 
@@ -97,10 +97,10 @@ describe("SymbolOverviewPage", () => {
 
     // The Dividends section renders (with a loading skeleton) at first, then is
     // removed once the 204 resolves — wait for it to disappear.
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Dividends" })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "View Dividends" })).not.toBeInTheDocument());
 
-    // A section with data is still rendered.
-    expect(await screen.findByRole("button", { name: "Income Statement" })).toBeInTheDocument();
+    // A section with data is still rendered (the Income Statement starts open).
+    expect(await screen.findByRole("button", { name: "Hide Income Statement" })).toBeInTheDocument();
   }, 20000);
 
   test("shows the Dividends accordion with a graph when dividends returns data", async () => {
@@ -109,8 +109,8 @@ describe("SymbolOverviewPage", () => {
     renderPage();
 
     // The Dividends item is closed by default (only "income" is open), so its
-    // graph only mounts after the trigger is clicked.
-    fireEvent.click(await screen.findByRole("button", { name: "Dividends" }));
+    // graph only mounts after the toggle is clicked.
+    fireEvent.click(await screen.findByRole("button", { name: "View Dividends" }));
 
     // "Dividend Payouts" is the graph's card title — only rendered once the
     // statement resolves with usable data, so this confirms the section isn't hidden.
@@ -145,5 +145,106 @@ describe("SymbolOverviewPage", () => {
 
     // Ratios must not be abbreviated or currency-prefixed.
     expect(screen.getByText("30.5")).toBeInTheDocument();
+  }, 20000);
+
+  test("opens the Income Statement by default and toggles sections", async () => {
+    mockApi({ status: 204 });
+    renderPage();
+
+    const incomeToggle = await screen.findByRole("button", { name: "Hide Income Statement" });
+    expect(incomeToggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("heading", { name: "Revenue" })).toBeInTheDocument();
+    // A closed section is not mounted.
+    expect(screen.queryByRole("heading", { name: "Adjusted Monthly Pricing" })).not.toBeInTheDocument();
+
+    fireEvent.click(incomeToggle);
+    expect(screen.getByRole("button", { name: "View Income Statement" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("heading", { name: "Revenue" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "View Pricing" }));
+    expect(screen.getByRole("button", { name: "Hide Pricing" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("heading", { name: "Adjusted Monthly Pricing" })).toBeInTheDocument();
+  }, 20000);
+
+  test("Expand all opens every section and Collapse all closes them", async () => {
+    mockApi({ status: 204 });
+    renderPage();
+
+    const expandAll = await screen.findByRole("button", { name: "Expand all" });
+    fireEvent.click(expandAll);
+
+    expect(screen.getByRole("button", { name: "Collapse all" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide Pricing" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide Income Statement" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
+    expect(screen.getByRole("button", { name: "Expand all" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "View Income Statement" })).toBeInTheDocument();
+  }, 20000);
+
+  test("the section index opens a closed section", async () => {
+    mockApi({ status: 204 });
+    renderPage();
+
+    const index = await screen.findByRole("navigation", { name: "Report sections" });
+    fireEvent.click(within(index).getByRole("link", { name: "Pricing" }));
+
+    expect(screen.getByRole("button", { name: "Hide Pricing" })).toBeInTheDocument();
+  }, 20000);
+
+  test("switching to Quarterly updates the period control and the charts", async () => {
+    mockApi({ status: 204 });
+    renderPage();
+
+    const annual = await screen.findByRole("button", { name: "Annual" });
+    const quarterly = screen.getByRole("button", { name: "Quarterly" });
+    expect(annual).toHaveAttribute("aria-pressed", "true");
+    expect(quarterly).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(quarterly);
+
+    expect(quarterly).toHaveAttribute("aria-pressed", "true");
+    expect(annual).toHaveAttribute("aria-pressed", "false");
+  }, 20000);
+
+  test("chart explanations open in a popover and close on Escape", async () => {
+    mockApi({ status: 204 });
+    renderPage();
+
+    await screen.findByRole("heading", { name: "Revenue" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Show explanation" })[0]);
+
+    const dialog = screen.getByRole("dialog", { name: "Show explanation" });
+    expect(within(dialog).getByText("What is it?")).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Show explanation" })).not.toBeInTheDocument();
+  }, 20000);
+
+  test("a chart expands to a focused overlay and Escape closes it", async () => {
+    mockApi({ status: 204 });
+    renderPage();
+
+    await screen.findByRole("heading", { name: "Revenue" });
+    fireEvent.click(screen.getByRole("button", { name: "Expand Revenue" }));
+
+    const card = screen.getByRole("heading", { name: "Revenue" }).closest(".sym-chart-card");
+    expect(card).toHaveClass("is-expanded");
+    expect(screen.getByRole("button", { name: "Close graph" })).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(card).not.toHaveClass("is-expanded");
+  }, 20000);
+
+  test("a chart's time range select offers the reporting ranges and changes the view", async () => {
+    mockApi({ status: 204 });
+    renderPage();
+
+    await screen.findByRole("heading", { name: "Revenue" });
+    const range = screen.getByRole("combobox", { name: "Revenue time range" });
+    expect(Array.from(range.options).map((option) => option.value)).toEqual(["YTD", "1Y", "5Y", "10Y", "all"]);
+
+    fireEvent.change(range, { target: { value: "1Y" } });
+    expect(range).toHaveValue("1Y");
   }, 20000);
 });

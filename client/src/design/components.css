@@ -1,9 +1,9 @@
-/* CoreComp design foundation — shared components.
+﻿/* CoreComp design foundation â€” shared components.
  * Ported from docs/design/corecomp-new-design/assets/app.css. Page-specific sections
  * (overview, symbol, dip, earnings, portfolio, account, upcoming, legal) live with
  * their page until that page is converted. */
 
-/* ── Buttons ──────────────────────────────────────────────────────────── */
+/* â”€â”€ Buttons â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   padding: 11px 22px;
@@ -58,7 +58,7 @@
 .link-btn:hover { color: var(--accent-hover); }
 .od-icon { display: inline-block; width: var(--od-icon-size, 1em); height: var(--od-icon-size, 1em); flex: none; vertical-align: middle; }
 
-/* ── Header ───────────────────────────────────────────────────────────── */
+/* â”€â”€ Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .app-header {
   position: sticky; top: 0; z-index: 60;
   height: var(--header-h);
@@ -203,7 +203,7 @@
 .sheet-account-email { font-size: 12px; color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sheet-note { margin-top: 18px; font-size: 13px; color: var(--fg-2); text-align: center; }
 
-/* ── Pills, badges, segmented controls ────────────────────────────────── */
+/* â”€â”€ Pills, badges, segmented controls â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .badge {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 3px 9px; border-radius: var(--radius-pill);
@@ -249,7 +249,7 @@
 .range-pill .od-icon { --od-icon-size: 15px; vertical-align: -2px; }
 .range-pill--icon { display: inline-flex; align-items: center; justify-content: center; padding: 5px 7px; }
 
-/* ── Cards ────────────────────────────────────────────────────────────── */
+/* â”€â”€ Cards â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .card {
   background: #fff; border-radius: var(--radius-md);
   border: 1px solid var(--hairline);
@@ -270,6 +270,37 @@
   transition: border-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 .info-btn:hover { border-color: var(--fg-2); color: var(--fg); }
+.info-btn .od-icon,
+.info-btn svg { width: 13px; height: 13px; }
+.info-wrap { position: relative; display: inline-flex; align-items: center; flex: none; }
+.info-pop {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 80;
+  width: min(340px, 82vw); padding: 14px 16px;
+  border-radius: 14px; background: #fff; color: var(--fg);
+  font-size: 13px; line-height: 1.55; font-weight: 400; text-align: left; white-space: normal;
+  border: 1px solid var(--hairline); box-shadow: var(--elev-raised);
+  animation: pop-in var(--motion-base) var(--ease-standard);
+}
+/* Chart-explanation content was authored with Tailwind utility classes before the
+   redesign. Restore the handful it uses, scoped to the popover so nothing leaks. */
+.info-pop .explanation .space-y-1 > * + * { margin-top: 4px; }
+.info-pop .explanation .space-y-2 > * + * { margin-top: 6px; }
+.info-pop .explanation .space-y-3 > * + * { margin-top: 8px; }
+.info-pop .explanation .space-y-4 > * + * { margin-top: 12px; }
+.info-pop .explanation .flex { display: flex; }
+.info-pop .explanation .items-start { align-items: flex-start; }
+.info-pop .explanation .gap-2 { gap: 8px; }
+.info-pop .explanation .pl-2 { padding-left: 8px; }
+.info-pop .explanation .flex-shrink-0 { flex-shrink: 0; }
+.info-pop .explanation .mt-0\.5 { margin-top: 2px; }
+.info-pop .explanation .w-10 { width: 22px; height: 22px; flex: none; }
+.info-pop .explanation .text-sm { font-size: 13px; line-height: 1.55; }
+.info-pop .explanation .text-base { font-size: 14px; line-height: 1.4; }
+.info-pop .explanation .font-bold { font-weight: 700; }
+.info-pop .explanation .font-semibold { font-weight: 600; }
+.info-pop .explanation .font-mono { font-family: var(--font-mono); font-size: 12px; }
+.info-pop .explanation .text-green-600 { color: var(--success-text); }
+.info-pop .explanation .text-red-600 { color: var(--danger-text); }
 .card-link {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: 13px; font-weight: 500; color: var(--fg-2);
@@ -287,7 +318,7 @@
 .notice-bar--info { background: var(--info-soft); color: var(--fg); }
 .notice-bar .od-icon { --od-icon-size: 18px; margin-top: 1px; flex: none; }
 
-/* ── Forms ────────────────────────────────────────────────────────────── */
+/* â”€â”€ Forms â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field-label { font-size: 13px; font-weight: 600; color: var(--fg); }
 .input, .select {
@@ -329,7 +360,7 @@
 .toggle[aria-checked="true"]::after { transform: translateX(18px); }
 .toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
-/* ── Tables ───────────────────────────────────────────────────────────── */
+/* â”€â”€ Tables â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .table-wrap { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .data-table th {
@@ -342,7 +373,7 @@
 .data-table tbody tr:hover { background: rgba(28, 43, 51, 0.025); }
 .data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 
-/* ── Dialogs, drawers, toast, tooltip ─────────────────────────────────── */
+/* â”€â”€ Dialogs, drawers, toast, tooltip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 dialog { border: none; padding: 0; color: var(--fg); font-family: var(--font-body); }
 dialog::backdrop { background: rgba(16, 20, 24, 0.55); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 dialog.modal {
@@ -403,7 +434,7 @@ dialog.drawer[open] { animation: slide-in var(--motion-base) var(--ease-standard
 .cc-tip span { color: #c7d0d8; }
 .cc-tip .cc-tip-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
 
-/* ── Dark mastheads (Meta's immersive stage) ──────────────────────────── */
+/* â”€â”€ Dark mastheads (Meta's immersive stage) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .masthead {
   background: var(--dark-bg); color: var(--dark-fg);
   padding: 44px 0 40px;
@@ -430,7 +461,7 @@ dialog.drawer[open] { animation: slide-in var(--motion-base) var(--ease-standard
 .masthead .badge-up { color: #8fe0a2; background: rgba(49, 162, 76, 0.18); }
 .masthead .badge-down { color: #ffb3c0; background: rgba(228, 30, 63, 0.18); }
 
-/* ── App footer (light) ───────────────────────────────────────────────── */
+/* â”€â”€ App footer (light) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .site-footer-light { margin-top: 64px; border-top: 1px solid var(--hairline); background: #fff; padding: 36px 0 28px; }
 .footer-inner { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
 .footer-brand-col .brand-name { font-size: 20px; }
@@ -456,7 +487,7 @@ dialog.drawer[open] { animation: slide-in var(--motion-base) var(--ease-standard
 .social-btn:hover { background: var(--accent); text-decoration: none; transform: translateY(-1px); }
 .social-btn .od-icon { --od-icon-size: 16px; }
 
-/* ── Charts ───────────────────────────────────────────────────────────── */
+/* â”€â”€ Charts â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .cc-chart { display: block; width: 100%; height: auto; overflow: visible; }
 .cc-chart text { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
 .cc-chart .cc-grid { stroke: var(--chart-grid); stroke-width: 1; }
@@ -473,7 +504,7 @@ dialog.drawer[open] { animation: slide-in var(--motion-base) var(--ease-standard
 .chart-dot--line { width: 14px; height: 0; border-top: 2px dashed currentColor; border-radius: 0; background: none; }
 .chart-empty { padding: 34px 12px; text-align: center; color: var(--fg-2); font-size: 13px; }
 
-/* ── Responsive ───────────────────────────────────────────────────────── */
+/* â”€â”€ Responsive â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 @media (max-width: 900px) {
   /* The design export hid `.header-actions` here, which also hid the nav toggle inside it,
      and hid every `.header-search`, including the one in the mobile sheet. Scope the

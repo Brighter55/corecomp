@@ -36,11 +36,14 @@ test('the overview loads and settles with fixture data', async ({ page }) => {
 
   // Real values from the MOCK fixtures, not placeholders.
   await expect(page.getByRole('heading', { name: 'About', exact: true })).toBeVisible();
-  await expect(page.getByText('NYSE')).toBeVisible();
-  await expect(page.getByText('TECHNOLOGY')).toBeVisible();
+  const facts = page.locator('.facts-strip');
+  await expect(facts.getByText('NYSE')).toBeVisible();
+  await expect(facts.getByText('TECHNOLOGY')).toBeVisible();
 
-  // Only the Income Statement accordion is open by default, so only its graphs
-  // are mounted. Closed sections are unmounted by Radix, not merely hidden.
+  // Only the Income Statement section is open by default, so only its charts
+  // are mounted. Closed sections are unmounted, not merely hidden.
+  await expect(page.getByRole('button', { name: 'Hide Income Statement' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pricing', exact: true })).toHaveCount(0);
   //
   // `exact: true` is required: Playwright matches accessible names by SUBSTRING,
   // so 'Revenue' alone also matches the sibling heading "Cost Of Revenue" and

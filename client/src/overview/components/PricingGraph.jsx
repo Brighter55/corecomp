@@ -1,10 +1,8 @@
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { useState, useMemo } from "react";
-import { TrendingUp, TrendingDown } from "lucide-react";
-import {filterReports, getPercentChange} from "../../helpers/GraphsHelper.js"
-import GraphTitle from "./GraphTitle.jsx"
-import GraphCard from "./GraphCard.jsx"
-
+﻿import { TrendingUp, TrendingDown } from "lucide-react";
+import { useMemo, useState } from "react";
+import ReportChartCard, { ReportChartSkeleton } from "./ReportChartCard.jsx";
+import LineChart from "../../design/charts/LineChart.jsx";
+import { filterReports, getPercentChange } from "../../helpers/GraphsHelper.js";
 
 const explanation = (
     <div className="space-y-3">
@@ -43,75 +41,52 @@ const explanation = (
     </div>
 )
 
+function PricingGraph({ statement }) {
+  const [timeRange, setTimeRange] = useState("all");
 
-function PricingGraph({ statement, period }) {
-    const [timeRange, setTimeRange] = useState("all");
-    const [graphClicked, setGraphClicked] = useState(false);
+  const reports = useMemo(() => {
+    if (!statement) return [];
+    if (Array.isArray(statement) && statement.length === 0) return [];
+    return filterReports(statement, timeRange, "date");
+  }, [statement, timeRange]);
 
-    const reports = useMemo(() => {
-        if (!statement) return [];
-        if (Array.isArray(statement) && statement.length === 0) return [];
+  const percentChange = useMemo(
+    () => (reports.length === 0 ? NaN : getPercentChange(reports, "adjustedClose")),
+    [reports]
+  );
 
-        return filterReports(statement, timeRange, "date");
-    }, [statement, timeRange, period]);
+  if (statement === null) return <ReportChartSkeleton />;
+  if (Array.isArray(statement) && statement.length === 0) return null;
 
-    const percentChange = useMemo(() => {
-        if (reports.length === 0) {
-            return NaN;
-        }
-        const percentChange = getPercentChange(reports, "adjustedClose");
-        return percentChange;
-    }, [reports]);
-
-    if (statement === null) {
-        return (
-            <div className="flex-1">
-                <div className="h-80 w-full min-w-[21rem] animate-pulse rounded-[10px] bg-[rgba(163,177,138,0.25)] sm:h-[25rem]" />
-            </div>
-        );
-    }
-    if (Array.isArray(statement) && statement.length === 0) {
-        return null;
-    }
-
-    return (
-        <div className="flex-1">
-            <GraphCard graphClicked={graphClicked}>
-                <GraphTitle
-                    title="Adjusted Monthly Pricing"
-                    explanation={explanation}
-                    percentChange={percentChange}
-                    timeRange={timeRange}
-                    setTimeRange={setTimeRange}
-                    graphClicked={graphClicked}
-                    setGraphClicked={setGraphClicked}
-                />
-                <div onClick={() => {setGraphClicked(true);}} className="min-h-0 w-full flex-1">
-                    <ResponsiveContainer>
-                        <LineChart
-                            data={reports}
-                            margin={{
-                            top: 5,
-                            right: 30,
-                            left: 20,
-                            bottom: 5,
-                            }}
-                        >
-                            <CartesianGrid strokeDasharray="" vertical={false} stroke="var(--main-dry-sage)"/>
-                            <XAxis dataKey="date" stroke="var(--text-main)"
-                                tick={{fontSize: 12}} interval="equidistantPreserveStart"
-                            />
-                            <YAxis stroke="var(--text-main)" domain={[dataMin => dataMin * 0.95, dataMax => dataMax * 1.05]}
-                                allowDecimals={false} tickFormatter={(value) => `$${value}`}
-                            />
-                            <Tooltip formatter={(value) => `$${value}`}/>
-                            <Line type="linear" dataKey="adjustedClose" stroke="#588157" dot={false} activeDot={false} />
-                        </LineChart>
-                    </ResponsiveContainer>
-                </div>
-            </GraphCard>
-        </div>
-    )
+  return (
+    <ReportChartCard
+      title="Adjusted Monthly Pricing"
+      explanation={explanation}
+      deltas={[{ value: percentChange }]}
+      frequency="Monthly"
+      timeRange={timeRange}
+      onTimeRangeChange={setTimeRange}
+    >
+      <LineChart
+        label="Adjusted Monthly Pricing chart"
+        labels={reports.map((report) => String(report.date ?? ""))}
+        series={[
+          {
+            label: "Adjusted close",
+            color: "var(--chart-up)",
+            area: true,
+            values: reports.map((report) => {
+              const value = Number(report.adjustedClose);
+              return Number.isFinite(value) ? value : NaN;
+            }),
+          },
+        ]}
+        format={(value) => `$${Number(value).toFixed(2)}`}
+        width={560}
+        height={210}
+      />
+    </ReportChartCard>
+  );
 }
 
-export default PricingGraph
+export default PricingGraph;
