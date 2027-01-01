@@ -25,6 +25,8 @@ export default function LineChart({
   tipFormat,
   xFormat,
   tipTitle,
+  showLine = true,
+  pointRadius = 0,
   label = "Line chart",
   empty = "No chart data yet.",
 }) {
@@ -130,7 +132,7 @@ export default function LineChart({
     s.values.forEach((v, i) => { if (isNum(v)) pts.push([x(i), y(v)]); });
     if (!pts.length) return;
     const d = pts.map((p, i) => `${i ? "L" : "M"}${round(p[0])} ${round(p[1])}`).join(" ");
-    if (s.area) {
+    if (s.area && showLine) {
       const gid = `${gradientId}-${si}`;
       const base = zeroLine ? Math.min(Math.max(y(0), padT), padT + plotH) : padT + plotH;
       defs.push(
@@ -148,18 +150,39 @@ export default function LineChart({
         />,
       );
     }
-    marks.push(
-      <path
-        key={`${gradientId}-line-${si}`}
-        d={d}
-        fill="none"
-        stroke={color}
-        strokeWidth={s.width || (s.dash ? 1.6 : 2.2)}
-        strokeDasharray={s.dash ? "5 5" : undefined}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />,
-    );
+    if (showLine) {
+      marks.push(
+        <path
+          key={`${gradientId}-line-${si}`}
+          d={d}
+          fill="none"
+          stroke={color}
+          strokeWidth={s.width || (s.dash ? 1.6 : 2.2)}
+          strokeDasharray={s.dash ? "5 5" : undefined}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />,
+      );
+    }
+    // Dots-only mode: one marker per valid value, with no connecting line
+    // (a scatter plot for series like reported EPS).
+    const radius = s.pointRadius ?? pointRadius;
+    if (radius > 0) {
+      pts.forEach((p, i) => {
+        marks.push(
+          <circle
+            key={`${gradientId}-dot-${si}-${i}`}
+            className="cc-dot"
+            cx={round(p[0])}
+            cy={round(p[1])}
+            r={radius}
+            fill={color}
+            stroke="#fff"
+            strokeWidth="1.6"
+          />,
+        );
+      });
+    }
   });
 
   function indexAt(event) {

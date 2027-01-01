@@ -154,6 +154,10 @@ describe("SymbolOverviewPage", () => {
     const incomeToggle = await screen.findByRole("button", { name: "Hide Income Statement" });
     expect(incomeToggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("heading", { name: "Revenue" })).toBeInTheDocument();
+    // Chart cards show the company logo, not the symbol chip.
+    expect(
+      document.querySelector('.sym-chart-card img.ticker-logo[src*="/ticker/AAPL"]'),
+    ).toBeInTheDocument();
     // A closed section is not mounted.
     expect(screen.queryByRole("heading", { name: "Adjusted Monthly Pricing" })).not.toBeInTheDocument();
 

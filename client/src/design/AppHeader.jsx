@@ -99,7 +99,7 @@ export default function AppHeader() {
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="app-header">
         <div className="app-container header-inner">
-          <Brand />
+          <Brand to="/overview" />
 
           <HeaderSearch />
 

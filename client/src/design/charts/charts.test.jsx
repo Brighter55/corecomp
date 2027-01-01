@@ -20,6 +20,21 @@ describe("LineChart", () => {
     rerender(<LineChart series={[]} empty="Nothing to chart" />);
     expect(screen.getByText("Nothing to chart")).toBeInTheDocument();
   });
+
+  test("dots-only mode draws one marker per value and no connecting line", () => {
+    const { container } = render(
+      <LineChart
+        label="EPS"
+        labels={["2024", "2025", "2026"]}
+        series={[{ label: "Reported EPS", color: "var(--chart-up)", values: [1, 3, 2] }]}
+        showLine={false}
+        pointRadius={4.5}
+      />,
+    );
+
+    expect(container.querySelectorAll("circle.cc-dot")).toHaveLength(3);
+    expect(container.querySelectorAll("path")).toHaveLength(0);
+  });
 });
 
 describe("BarChart", () => {

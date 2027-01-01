@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Maximize2, X } from "lucide-react";
 import Explanation from "../../shared/Explanation.jsx";
-import { IconButton, Monogram } from "../../design/primitives.jsx";
+import TickerBadge from "../../shared/TickerBadge.jsx";
+import { IconButton } from "../../design/primitives.jsx";
 import { cx } from "../../design/utils.js";
 import { useStockHeader } from "../StockHeaderContext.jsx";
 
@@ -59,7 +60,7 @@ export default function ReportChartCard({
     <article className={cx("sym-chart-card", expanded && "is-expanded")}>
       <div className="sym-chart-head">
         <div className="sym-chart-id">
-          <Monogram symbol={symbolText} size="sm" />
+          <TickerBadge symbol={symbolText} size={30} />
           <div className="sym-chart-title">
             <div className="sym-chart-name-row">
               <h3 className="sym-chart-name">{title}</h3>

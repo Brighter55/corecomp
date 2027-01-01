@@ -43,6 +43,7 @@ beforeEach(() => {
 describe("AppHeader", () => {
   test("signed-out visitor gets a Sign In link and no account controls", () => {
     renderHeader();
+    expect(screen.getByRole("link", { name: "CoreComp home" })).toHaveAttribute("href", "/overview");
     expect(screen.getByRole("link", { name: "Sign In" })).toHaveAttribute("href", "/login");
     expect(screen.queryByRole("button", { name: "Sign Out" })).not.toBeInTheDocument();
   });

@@ -56,7 +56,7 @@ describe("DataSection", () => {
   });
 
   test("renders a real sample chart instead of the placeholder", () => {
-    render(
+    const { container } = render(
       <MemoryRouter>
         <DataSection />
       </MemoryRouter>
@@ -65,8 +65,8 @@ describe("DataSection", () => {
     expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument();
     // Default income tab shows the product's net income chart (graph title inside the tile).
     expect(screen.getByRole("heading", { name: "Net Income" })).toBeInTheDocument();
-    // Sample company chip comes from the inline data via the StockHeader provider.
-    expect(screen.getByText("IBM")).toBeInTheDocument();
+    // Sample company logo comes from the inline data via the StockHeader provider.
+    expect(container.querySelector('img.ticker-logo[src*="/ticker/IBM"]')).toBeInTheDocument();
   });
 
   test("switches to the selected category when another tab is clicked", () => {

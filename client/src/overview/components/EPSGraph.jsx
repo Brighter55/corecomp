@@ -69,6 +69,7 @@ function EPSGraph({ statement, period }) {
       timeRange={timeRange}
       onTimeRangeChange={setTimeRange}
     >
+      {/* Reported EPS is a scatter of period-end values: dots, no connecting line. */}
       <LineChart
         label="Earning per Share chart"
         labels={chartData.map((report) => String(report.fiscalDateEnding ?? ""))}
@@ -76,10 +77,11 @@ function EPSGraph({ statement, period }) {
           {
             label: "Reported EPS",
             color: "var(--chart-up)",
-            area: true,
             values: chartData.map((report) => Number(report.reportedEPS)),
           },
         ]}
+        showLine={false}
+        pointRadius={4.5}
         format={(value) => `$${Number(value).toFixed(2)}`}
         width={560}
         height={210}

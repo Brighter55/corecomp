@@ -1,27 +1,48 @@
 import { useState } from "react";
 import { companyLogoUrl } from "./companyLogoUrl.js";
 
-// A ticker's logo, falling back to a chip with the ticker on it. Lifted out of
-// the dip watchlist sidebar so the earnings tiles get the same fallback instead
-// of a second copy that can drift.
+// Candidate logo URLs, tried in order. Share-class tickers such as AKO.A have
+// no logo under the dotted form at logo.dev, but the dash form (AKO-A) resolves.
+function logoSources(symbol, size) {
+    const sources = [];
+    const add = (value) => {
+        if (value && !sources.includes(value)) {
+            sources.push(value);
+        }
+    };
+
+    add(companyLogoUrl(symbol, size * 2));
+    if (String(symbol).includes(".")) {
+        add(companyLogoUrl(String(symbol).replace(/\./g, "-"), size * 2));
+    }
+
+    return sources;
+}
+
+// A ticker's logo, falling back to a chip with the ticker on it. Shared by the
+// dip watchlist, earnings tiles and symbol chart cards so the fallback chain
+// lives in one place.
 //
 // `size` is the rendered diameter in pixels. The logo is requested at 2x so a
-// retina display gets a crisp image, which is why the sidebar's 40px badge asks
-// logo.dev for an 80px file.
+// retina display gets a crisp image, which is why a 40px badge asks logo.dev
+// for an 80px file.
 function TickerBadge({ symbol, size = 40 }) {
-    // Rows are keyed by symbol, so tie the failure to the symbol rather than a
-    // boolean: a recycled badge then clears a previous failure on its own.
-    const [failedSymbol, setFailedSymbol] = useState(null);
-    const logoUrl = companyLogoUrl(symbol, size * 2);
+    // Tie the failure count to the symbol rather than a bare number: a recycled
+    // badge then starts fresh for a new symbol.
+    const [failure, setFailure] = useState({ symbol: null, count: 0 });
+    const failedCount = failure.symbol === symbol ? failure.count : 0;
+    const sources = logoSources(symbol, size);
+    const src = sources[failedCount];
 
-    if (logoUrl && failedSymbol !== symbol) {
+    if (src) {
         return (
             <img
-                src={logoUrl}
+                key={src}
+                src={src}
                 // The ticker is spelled out right next to this, so describing the
                 // image would only make a screen reader say the symbol twice.
                 alt=""
-                onError={() => setFailedSymbol(symbol)}
+                onError={() => setFailure({ symbol, count: failedCount + 1 })}
                 style={{ width: size, height: size }}
                 className="ticker-logo"
             />
