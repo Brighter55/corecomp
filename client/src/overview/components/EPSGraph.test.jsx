@@ -5,11 +5,6 @@ import { MemoryRouter } from "react-router-dom";
 const mockFilterReports = vi.fn();
 const mockGetPercentChange = vi.fn();
 
-vi.mock("recharts", async () => {
-  const actual = await vi.importActual("recharts");
-  return { ...actual, ResponsiveContainer: () => <div></div> };
-});
-
 vi.mock("../../helpers/GraphsHelper.js", async () => {
   const actual = await vi.importActual("../../helpers/GraphsHelper.js");
   return {

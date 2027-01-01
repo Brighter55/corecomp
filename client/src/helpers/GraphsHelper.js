@@ -105,8 +105,8 @@ const UNIT_TIERS = [
 // reuse the same thresholds: formatToUnits(value, { prefix: "" }).
 //
 // Options come as an object rather than a bare second argument on purpose:
-// Recharts passes tickFormatter/tooltip formatters extra positional args (index,
-// series name), which a bare parameter would read as the prefix.
+// chart helpers may pass formatters extra positional args (index, series name),
+// which a bare parameter would read as the prefix.
 export function formatToUnits(value, { prefix = "$" } = {}) {
     const integerValue = parseInt(value);
     // Missing / unparseable values ("None", null, undefined, NaN) -> "--", never "$None".

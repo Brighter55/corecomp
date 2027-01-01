@@ -93,9 +93,9 @@ describe("formatToUnits units", () => {
         expect(formatToUnits("None", { prefix: "" })).toBe("--");
     });
 
-    // Recharts calls tickFormatter(value, index) and Tooltip formatter(value, name,
-    // item, index, payload), so formatToUnits is often handed junk as a 2nd arg.
-    // The options object is what keeps that from becoming the prefix.
+    // Chart formatters can pass extra positional args (index, series name), so
+    // formatToUnits may be handed junk as a 2nd arg. The options object is what
+    // keeps that from becoming the prefix.
     test('a stray positional second argument does not become the prefix', () => {
         expect(formatToUnits("4200000000000", 3)).toBe("$4.20T");
         expect(formatToUnits("4200000000000", "Market Cap")).toBe("$4.20T");

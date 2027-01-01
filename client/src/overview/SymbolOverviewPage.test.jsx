@@ -3,11 +3,6 @@ import { render, screen, waitFor, fireEvent, within } from "@testing-library/rea
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { authenticatedClientWithRetry } from "../helpers/api.js";
 
-vi.mock("recharts", async () => {
-  const actual = await vi.importActual("recharts");
-  return { ...actual, ResponsiveContainer: () => <div /> };
-});
-
 vi.mock("../helpers/api.js", async () => {
   const actual = await vi.importActual("../helpers/api.js");
   return {
