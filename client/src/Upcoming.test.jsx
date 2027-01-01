@@ -34,7 +34,7 @@ describe("Upcoming", () => {
     expect(sections[0].id).toBe("v0-13-0");
     expect(within(sections[0]).getByRole("heading", { level: 2 })).toHaveTextContent("Version 0.13.0");
     expect(within(sections[0]).getByText("Current version")).toBeInTheDocument();
-    expect(within(sections[0]).getAllByRole("listitem")).toHaveLength(8);
+    expect(within(sections[0]).getAllByRole("listitem")).toHaveLength(2);
 
     const oldest = sections[sections.length - 1];
     expect(oldest.id).toBe("v0-1-0");
