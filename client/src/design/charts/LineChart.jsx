@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import ChartTip from "./ChartTip.jsx";
-import { isNum, niceTicks, round } from "./chartUtils.js";
+import { fitXLabelCount, isNum, niceTicks, round } from "./chartUtils.js";
 import { useChartTip } from "./useChartTip.js";
 
 export default function LineChart({
@@ -106,11 +106,12 @@ export default function LineChart({
     }
   });
 
+  const formattedLabels = labels.map((label, i) => (xFormat ? xFormat(label, i) : (label || "")));
   let xIdxs;
   if (n === 1) {
     xIdxs = [0];
   } else {
-    const count = Math.max(2, Math.min(xTicks, n));
+    const count = fitXLabelCount(formattedLabels, plotW, Math.min(xTicks, n));
     xIdxs = [];
     for (let k = 0; k < count; k += 1) xIdxs.push(Math.round((k * (n - 1)) / (count - 1)));
     xIdxs = xIdxs.filter((v, i, arr) => arr.indexOf(v) === i);
@@ -119,7 +120,7 @@ export default function LineChart({
     const anchor = xIdxs.length > 1 && j === 0 ? "start" : xIdxs.length > 1 && j === xIdxs.length - 1 ? "end" : "middle";
     grid.push(
       <text key={`xlabel-${i}`} className="cc-axis-label" x={round(x(i))} y={height - 10} textAnchor={anchor}>
-        {xFormat ? xFormat(labels[i], i) : (labels[i] || "")}
+        {formattedLabels[i]}
       </text>,
     );
   });

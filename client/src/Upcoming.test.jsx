@@ -17,7 +17,7 @@ describe("Upcoming", () => {
     expect(screen.getByTestId("public-header")).toBeInTheDocument();
     expect(screen.getByTestId("app-footer")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Upcoming" })).toBeInTheDocument();
-    expect(screen.getByText(/The current build is/)).toHaveTextContent("The current build is 0.12.2.");
+    expect(screen.getByText(/The current build is/)).toHaveTextContent("The current build is 0.13.0.");
   });
 
   test("every release has an index entry and a section, newest first", () => {
@@ -28,11 +28,11 @@ describe("Upcoming", () => {
     const sections = document.querySelectorAll(".up-version");
 
     expect(links.length).toBe(sections.length);
-    expect(links[0]).toHaveTextContent("Version 0.12.2");
-    expect(links[0]).toHaveAttribute("href", "#v0-12-2");
+    expect(links[0]).toHaveTextContent("Version 0.13.0");
+    expect(links[0]).toHaveAttribute("href", "#v0-13-0");
     expect(links[0]).toHaveClass("is-current");
-    expect(sections[0].id).toBe("v0-12-2");
-    expect(within(sections[0]).getByRole("heading", { level: 2 })).toHaveTextContent("Version 0.12.2");
+    expect(sections[0].id).toBe("v0-13-0");
+    expect(within(sections[0]).getByRole("heading", { level: 2 })).toHaveTextContent("Version 0.13.0");
     expect(within(sections[0]).getByText("Current version")).toBeInTheDocument();
     expect(within(sections[0]).getAllByRole("listitem")).toHaveLength(2);
 
@@ -48,6 +48,6 @@ describe("Upcoming", () => {
     fireEvent.click(link);
 
     expect(link).toHaveClass("is-current");
-    expect(screen.getByRole("link", { name: /Version 0\.12\.2/ })).not.toHaveClass("is-current");
+    expect(screen.getByRole("link", { name: /Version 0\.13\.0/ })).not.toHaveClass("is-current");
   });
 });

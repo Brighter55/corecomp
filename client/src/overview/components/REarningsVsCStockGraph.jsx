@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import ReportChartCard, { ReportChartSkeleton } from "./ReportChartCard.jsx";
 import LineChart from "../../design/charts/LineChart.jsx";
-import { filterReports, getPercentChange, formatToUnits } from "../../helpers/GraphsHelper.js";
+import { filterReports, getPercentChange, formatToUnits, formatAxisDate } from "../../helpers/GraphsHelper.js";
 
 const explanation = (
     <div className="space-y-3">
@@ -104,6 +104,7 @@ function REarningsVsCStock({ statement, period }) {
           },
         ]}
         format={formatToUnits}
+        xFormat={(label) => formatAxisDate(label, period)}
         width={560}
         height={210}
       />

@@ -6,6 +6,14 @@ import "./upcoming.css";
 
 const VERSIONS = [
   {
+    version: "0.13.0",
+    date: "01/01/2027",
+    updates: [
+      "Rebuild the site on the new design",
+      "Fix overview chart x-axis dates overlapping: quarterly and monthly dates now show as \"Dec '26\", annual dates show only the year, and labels that still would not fit are spaced out instead of colliding",
+    ],
+  },
+  {
     version: "0.12.2",
     date: "12/29/2026",
     updates: [
