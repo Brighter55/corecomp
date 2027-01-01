@@ -1,6 +1,8 @@
 import OverviewPage from "./OverviewPage.tsx";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { authenticatedClient } from "../helpers/api.js";
 
 const { mockNavigate } = vi.hoisted(() => ({
@@ -21,57 +23,14 @@ vi.mock("../helpers/api.js", async () => {
 });
 
 vi.mock("../design/AppHeader.jsx", () => ({
-  default: () => <div data-testid="product-header">Product Header</div>,
+  default: () => <div data-testid="app-header" />,
 }));
 
-vi.mock("../shared/SymbolSearch.jsx", () => ({
-  default: ({ handleSearchSubmit }) => (
-    <input
-      data-testid="symbol-search"
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          handleSearchSubmit(e, "AAPL");
-        }
-      }}
-    />
-  ),
+vi.mock("../design/AppFooter.jsx", () => ({
+  default: () => <div data-testid="app-footer" />,
 }));
 
-// --- viewport -----------------------------------------------------------------
-// jsdom's matchMedia always reports matches: false, so without this the page
-// would render one card per page in every test.
-
-let currentWidth = 1440;
-let mediaListeners = [];
-
-function setViewport(width) {
-  currentWidth = width;
-  window.matchMedia = vi.fn((query) => {
-    const min = Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0);
-    return {
-      get matches() {
-        return currentWidth >= min;
-      },
-      media: query,
-      addEventListener: (_event, callback) => mediaListeners.push(callback),
-      removeEventListener: vi.fn(),
-    };
-  });
-}
-
-function resizeTo(width) {
-  currentWidth = width;
-  // act() is required: the listeners call setState, and without it React does
-  // not flush the re-render before the assertions run.
-  act(() => {
-    mediaListeners.forEach((callback) => callback());
-  });
-}
-
-// --- fixtures -----------------------------------------------------------------
-
-// Ranked descending by percentChange, as the backend returns them. 12 entries
-// so paging is exercised: 3 pages at the desktop page size of 4.
+// Ranked descending by percentChange, as the backend returns them.
 const RANKED = [
   ["JNJ", 1.44], ["AMZN", 1.42], ["AAPL", 0.91], ["WMT", 0.9],
   ["XOM", 0.55], ["KO", 0.31], ["HD", 0.12], ["META", -0.18],
@@ -88,10 +47,22 @@ const MOVERS = RANKED.map(([symbol, percentChange], index) => ({
   spark: [1, 2, 3, 4, 5, 6],
 }));
 
-const PAGE_SIZE = 4;
-
 function response(body, { ok = true, status = 200 } = {}) {
   return { ok, status, json: async () => body };
+}
+
+function mockApi({ movers = MOVERS, moversOk = true, search = [] } = {}) {
+  authenticatedClient.mockImplementation(async ({ endpoint }) => {
+    if (endpoint === "/pages/trending") {
+      return moversOk
+        ? response({ asOf: "2026-10-08", movers })
+        : response({ error: "rate limit issue" }, { ok: false, status: 503 });
+    }
+    if (endpoint === "/pages/symbol-search") {
+      return response(search);
+    }
+    throw new Error(`unexpected endpoint ${endpoint}`);
+  });
 }
 
 function renderPage() {
@@ -102,9 +73,9 @@ function renderPage() {
   );
 }
 
-/** Resolve the trending fetch with `body` and wait for the section to settle. */
-async function renderWithMovers(body) {
-  authenticatedClient.mockResolvedValue(response(body));
+/** Resolve the trending fetch and wait for the skeleton to clear. */
+async function renderWithMovers(options) {
+  mockApi(options);
   const result = renderPage();
   await waitFor(() =>
     expect(screen.queryByTestId("trending-loading")).not.toBeInTheDocument()
@@ -118,51 +89,48 @@ function renderedSymbols() {
   );
 }
 
-const nextButton = () => screen.getByRole("button", { name: "Next trending stocks" });
-const prevButton = () => screen.getByRole("button", { name: "Previous trending stocks" });
+const prevButton = () => screen.getByRole("button", { name: "Scroll movers left" });
+const nextButton = () => screen.getByRole("button", { name: "Scroll movers right" });
+
+function makeRailScrollable(rail, { scrollWidth = 1000, clientWidth = 400 } = {}) {
+  Object.defineProperty(rail, "scrollWidth", { configurable: true, value: scrollWidth });
+  Object.defineProperty(rail, "clientWidth", { configurable: true, value: clientWidth });
+  rail.scrollBy = vi.fn();
+}
 
 describe("OverviewPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mediaListeners = [];
-    setViewport(1440);
-    authenticatedClient.mockResolvedValue(response({ asOf: "2026-10-08", movers: MOVERS }));
+    mockApi();
   });
 
   // --- page plumbing --------------------------------------------------------
 
-  test("loads up properly", () => {
-    renderPage();
+  test("loads the hero and the movers section", async () => {
+    await renderWithMovers();
 
-    expect(screen.getByText("CoreComp")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "CoreComp" })).toBeInTheDocument();
+    expect(screen.getByText("An every core detail of a company app")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Today's movers" })).toBeInTheDocument();
+    expect(screen.getByTestId("app-header")).toBeInTheDocument();
+    expect(screen.getByTestId("app-footer")).toBeInTheDocument();
   });
 
-  test("handles search submit by navigating to the symbol overview", () => {
-    renderPage();
+  test("renders no section beyond Today's movers", async () => {
+    await renderWithMovers();
 
-    fireEvent.keyDown(screen.getByTestId("symbol-search"), { key: "Enter" });
-
-    expect(mockNavigate).toHaveBeenCalledWith("/overview/AAPL");
-  });
-
-  test("renders no section beyond Today's movers", () => {
-    renderPage();
-
-    // The Market News placeholder was removed, and nothing replaced it.
     expect(screen.queryByRole("heading", { name: "Market News" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
   });
 
-  test("the section title is not a link", () => {
-    renderPage();
+  test("the section title is not a link", async () => {
+    await renderWithMovers();
 
-    // The titles used to be <a href="#"> with a chevron, going nowhere.
     expect(screen.getByRole("heading", { name: "Today's movers" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Today's movers" })).not.toBeInTheDocument();
   });
 
-  test("requests the trending endpoint once, as a POST", () => {
+  test("requests the trending endpoint once, as a POST with an empty payload", () => {
     renderPage();
 
     // Payload must be an object: authenticatedClient sends a GET without one,
@@ -174,6 +142,46 @@ describe("OverviewPage", () => {
     });
   });
 
+  // --- hero search ----------------------------------------------------------
+
+  test("an empty search submit shows the validation message", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(screen.getByText("Enter a ticker symbol first, like IBM or AAPL.")).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  test("submitting a typed ticker opens the symbol overview", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const input = screen.getByRole("combobox", { name: "Search a ticker symbol" });
+    await user.type(input, "aapl{Enter}");
+
+    expect(mockNavigate).toHaveBeenCalledWith("/overview/AAPL");
+  });
+
+  test("typing shows live suggestions and picking one opens that symbol", async () => {
+    const user = userEvent.setup();
+    mockApi({ search: [{ symbol: "IBM", name: "International Business Machines" }] });
+    renderPage();
+
+    await user.type(screen.getByRole("combobox", { name: "Search a ticker symbol" }), "ibm");
+    const option = await screen.findByRole("option", { name: /IBM/ });
+    expect(authenticatedClient).toHaveBeenCalledWith({
+      endpoint: "/pages/symbol-search",
+      payload: { symbol: "ibm" },
+    });
+
+    await user.click(option);
+    expect(mockNavigate).toHaveBeenCalledWith("/overview/IBM");
+  });
+
+  // --- movers rail ----------------------------------------------------------
+
   test("shows a loading skeleton until the movers arrive", () => {
     authenticatedClient.mockReturnValue(new Promise(() => {}));
 
@@ -181,102 +189,57 @@ describe("OverviewPage", () => {
 
     expect(screen.getByTestId("trending-loading")).toBeInTheDocument();
     expect(screen.queryByText("JNJ")).not.toBeInTheDocument();
-  });
-
-  // --- carousel -------------------------------------------------------------
-
-  test("shows only the first page and disables the previous arrow", async () => {
-    await renderWithMovers({ asOf: "2026-10-08", movers: MOVERS });
-
-    expect(renderedSymbols()).toEqual(["JNJ", "AMZN", "AAPL", "WMT"]);
-    expect(prevButton()).toBeDisabled();
-    expect(nextButton()).toBeEnabled();
-  });
-
-  test("the next arrow reveals the following page", async () => {
-    await renderWithMovers({ asOf: "2026-10-08", movers: MOVERS });
-
-    fireEvent.click(nextButton());
-
-    expect(renderedSymbols()).toEqual(["XOM", "KO", "HD", "META"]);
-    expect(prevButton()).toBeEnabled();
-  });
-
-  test("paging does not refetch -- the whole list is already loaded", async () => {
-    await renderWithMovers({ asOf: "2026-10-08", movers: MOVERS });
-
-    fireEvent.click(nextButton());
-    fireEvent.click(nextButton());
-
-    expect(authenticatedClient).toHaveBeenCalledTimes(1);
-  });
-
-  test("disables the next arrow on the last page", async () => {
-    await renderWithMovers({ asOf: "2026-10-08", movers: MOVERS });
-
-    fireEvent.click(nextButton());
-    fireEvent.click(nextButton());
-
-    expect(renderedSymbols()).toEqual(["GOOGL", "V", "UNH", "TSLA"]);
-    expect(nextButton()).toBeDisabled();
-  });
-
-  test("the previous arrow walks back a page", async () => {
-    await renderWithMovers({ asOf: "2026-10-08", movers: MOVERS });
-
-    fireEvent.click(nextButton());
-    fireEvent.click(prevButton());
-
-    expect(renderedSymbols()).toEqual(["JNJ", "AMZN", "AAPL", "WMT"]);
-    expect(prevButton()).toBeDisabled();
-  });
-
-  test("a page size of 4 holds on a short list without paging", async () => {
-    await renderWithMovers({ asOf: "2026-10-08", movers: MOVERS.slice(0, 3) });
-
-    expect(renderedSymbols()).toEqual(["JNJ", "AMZN", "AAPL"]);
     expect(prevButton()).toBeDisabled();
     expect(nextButton()).toBeDisabled();
   });
 
-  test("changing the page size clamps the page instead of showing nothing", async () => {
-    await renderWithMovers({ asOf: "2026-10-08", movers: MOVERS });
+  test("renders every ranked mover as a card in the rail, in payload order", async () => {
+    await renderWithMovers();
 
-    // On page 3 of 3 at 4-per-page, then the viewport narrows to 1-per-page --
-    // 12 pages, and page 3 is now in range, so it must not blank the grid.
-    fireEvent.click(nextButton());
-    fireEvent.click(nextButton());
-
-    resizeTo(500);
-
-    expect(renderedSymbols()).toHaveLength(1);
-    expect(screen.getByText("GOOGL")).toBeInTheDocument();
+    expect(renderedSymbols()).toEqual(MOVERS.map((mover) => mover.symbol));
+    const cards = document.querySelectorAll(".mover-card");
+    expect(cards).toHaveLength(MOVERS.length);
   });
 
-  // --- card content ---------------------------------------------------------
+  test("clicking a mover card opens its symbol report", async () => {
+    const user = userEvent.setup();
+    await renderWithMovers();
 
-  test("renders one sparkline per card on the page", async () => {
-    const { container } = await renderWithMovers({ asOf: "2026-10-08", movers: MOVERS });
+    await user.click(screen.getByRole("button", { name: "Open JNJ, JNJ Holdings" }));
 
-    const sparklines = container.querySelectorAll("polyline");
-    expect(sparklines).toHaveLength(PAGE_SIZE);
-    expect(sparklines[0].getAttribute("points").split(" ")).toHaveLength(
-      MOVERS[0].spark.length
+    expect(mockNavigate).toHaveBeenCalledWith("/overview/JNJ");
+  });
+
+  test("one sparkline per card, drawn from the payload's spark series", async () => {
+    const { container } = await renderWithMovers();
+
+    const sparklines = container.querySelectorAll(".mover-spark svg");
+    expect(sparklines).toHaveLength(MOVERS.length);
+    expect(sparklines[0].querySelector("path").getAttribute("d").split(/[ML]/).length).toBe(
+      MOVERS[0].spark.length + 1
     );
   });
 
-  test("formats the price and change from the payload, not from literals", async () => {
-    await renderWithMovers({ asOf: "2026-10-08", movers: MOVERS });
+  test("formats the price, change, volume and market cap from the payload", async () => {
+    await renderWithMovers();
 
-    expect(screen.getByText("JNJ")).toBeInTheDocument();
-    expect(screen.getByText("+1.44%")).toBeInTheDocument();
+    const card = screen.getByRole("button", { name: "Open JNJ, JNJ Holdings" });
+    expect(within(card).getByText("+1.44%")).toHaveClass("badge-up");
+    expect(within(card).getByText("$100.00")).toBeInTheDocument();
+    expect(within(card).getByText(/Vol: 1\.00M/)).toHaveTextContent("Cap: $1.00B");
+  });
+
+  test("red badges mark negative movers", async () => {
+    await renderWithMovers();
+
+    const card = screen.getByRole("button", { name: "Open TSLA, TSLA Holdings" });
+    expect(within(card).getByText("-2.45%")).toHaveClass("badge-down");
   });
 
   test("rounds the price to cents rather than leaking float precision", async () => {
     // Live prices arrive with full precision ("339.17999"). The mock fixtures
     // are all clean 2-decimal values, so only this case catches it.
     await renderWithMovers({
-      asOf: "2026-10-08",
       movers: [{ ...MOVERS[0], price: 339.17999 }],
     });
 
@@ -284,20 +247,63 @@ describe("OverviewPage", () => {
     expect(screen.queryByText("$339.17999")).not.toBeInTheDocument();
   });
 
+  test("the arrows scroll the rail by one card and disable at both ends", async () => {
+    await renderWithMovers();
+    const rail = document.getElementById("movers-rail");
+    makeRailScrollable(rail);
+
+    fireEvent.scroll(rail);
+    expect(prevButton()).toBeDisabled();
+    expect(nextButton()).toBeEnabled();
+
+    fireEvent.click(nextButton());
+    expect(rail.scrollBy).toHaveBeenLastCalledWith({ left: 300, behavior: "smooth" });
+
+    rail.scrollLeft = 600;
+    fireEvent.scroll(rail);
+    expect(nextButton()).toBeDisabled();
+    expect(prevButton()).toBeEnabled();
+
+    fireEvent.click(prevButton());
+    expect(rail.scrollBy).toHaveBeenLastCalledWith({ left: -300, behavior: "smooth" });
+  });
+
+  test("a rail that already shows every card disables both arrows", async () => {
+    await renderWithMovers();
+    const rail = document.getElementById("movers-rail");
+    makeRailScrollable(rail, { scrollWidth: 400, clientWidth: 400 });
+
+    fireEvent.scroll(rail);
+
+    expect(prevButton()).toBeDisabled();
+    expect(nextButton()).toBeDisabled();
+  });
+
+  test("scrolling the rail never refetches -- the whole list is already loaded", async () => {
+    await renderWithMovers();
+    const rail = document.getElementById("movers-rail");
+    makeRailScrollable(rail);
+
+    fireEvent.click(nextButton());
+    fireEvent.click(nextButton());
+
+    expect(authenticatedClient).toHaveBeenCalledTimes(1);
+  });
+
   test("a failed request shows an error instead of redirecting to /login", async () => {
-    authenticatedClient.mockResolvedValue(
-      response({ error: "rate limit issue" }, { ok: false, status: 503 })
-    );
+    mockApi({ moversOk: false });
 
     renderPage();
 
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
-    // A landing page must never yank an anonymous visitor into the paywall.
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Movers are unavailable right now. Try again in a little while."
+    );
+    // A public page must never yank an anonymous visitor into the paywall.
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  test("an empty movers list hides the section rather than showing an empty grid", async () => {
-    await renderWithMovers({ asOf: "2026-10-08", movers: [] });
+  test("an empty movers list hides the section rather than showing an empty rail", async () => {
+    await renderWithMovers({ movers: [] });
 
     expect(screen.queryByRole("heading", { name: "Today's movers" })).not.toBeInTheDocument();
   });
