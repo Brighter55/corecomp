@@ -1,0 +1,32 @@
+/* Upcoming / changelog page. Ported from
+ * docs/design/corecomp-new-design/assets/app.css — UPCOMING / CHANGELOG section. */
+.up-body { padding: 40px 0 20px; }
+.up-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; align-items: start; }
+.up-index { position: sticky; top: calc(var(--header-h) + 24px); }
+.up-index-title { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+.up-index-list { display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 180px); overflow-y: auto; padding-right: 6px; }
+.up-index-link { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--fg); text-decoration: none; }
+.up-index-link span { font-size: 11px; font-weight: 400; color: var(--fg-2); white-space: nowrap; }
+.up-index-link:hover { background: var(--surface); text-decoration: none; }
+.up-index-link.is-current { background: var(--accent); color: #fff; }
+.up-index-link.is-current span { color: rgba(255, 255, 255, 0.75); }
+.up-version { padding: 0 0 30px; margin-bottom: 30px; border-bottom: 1px solid var(--hairline); scroll-margin-top: 96px; }
+.up-version:last-child { border-bottom: none; }
+.up-version-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.up-version h2 { font-family: var(--font-display); font-size: 24px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.25; }
+.up-date { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--surface); font-size: 12px; font-weight: 600; color: var(--fg-2); }
+.up-current { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--accent-soft-strong); color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.up-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.up-list li { position: relative; padding-left: 20px; font-size: 15px; line-height: 1.55; color: var(--fg-2); }
+.up-list li::before { content: ""; position: absolute; left: 4px; top: 10px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+@media (max-width: 900px) {
+  .up-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .up-index { position: static; }
+  .up-index-list { flex-direction: row; flex-wrap: wrap; max-height: none; overflow: visible; }
+  .up-index-link { gap: 6px; background: var(--surface); }
+}
+@media (max-width: 720px) {
+  .up-version h2 { font-size: 21px; }
+  .up-list li { font-size: 14.5px; }
+}
