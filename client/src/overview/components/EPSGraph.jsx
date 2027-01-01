@@ -1,9 +1,8 @@
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { useState, useMemo } from "react";
-import {filterReports, getPercentChange} from "../../helpers/GraphsHelper.js"
-import GraphTitle from "./GraphTitle.jsx"
-import GraphCard from "./GraphCard.jsx"
-import { TrendingUp, TrendingDown } from "lucide-react";
+﻿import { TrendingUp, TrendingDown } from "lucide-react";
+import { useMemo, useState } from "react";
+import ReportChartCard, { ReportChartSkeleton } from "./ReportChartCard.jsx";
+import LineChart from "../../design/charts/LineChart.jsx";
+import { filterReports, getPercentChange } from "../../helpers/GraphsHelper.js";
 
 const explanation = (
     <div className="space-y-3">
@@ -31,129 +30,64 @@ const explanation = (
     </div>
 )
 
-function EPSGraph({ statement, period }) {
-    const [timeRange, setTimeRange] = useState("all");
-    const [graphClicked, setGraphClicked] = useState(false);
-
-    const reports = useMemo(() => {
-        if (!statement) return [];
-        if (Array.isArray(statement) && statement.length === 0) return [];
-
-        return filterReports(
-            statement[period === "annually" ? "annualEarnings" : "quarterlyEarnings"] ?? [],
-            timeRange,
-            "fiscalDateEnding"
-        );
-    }, [statement, timeRange, period]);
-
-    const percentChange = useMemo(() => {
-        if (reports.length === 0) {
-            return NaN;
-        }
-        const percentChange = getPercentChange(reports, "reportedEPS");
-        return percentChange;
-    }, [reports]);
-
-    // Drop reports with no usable EPS so the Y-axis domain never sees NaN/"None"
-    // (which would crash `value.toFixed(2)` in the tick formatter).
-    const chartData = useMemo(
-        () =>
-            reports.filter((report) => {
-                const raw = report.reportedEPS;
-                if (raw === null || raw === undefined) return false;
-                if (typeof raw === "string" && (raw.trim().toLowerCase() === "none" || raw.trim() === "")) {
-                    return false;
-                }
-                return Number.isFinite(Number(raw));
-            }),
-        [reports]
-    );
-
-    if (statement === null) {
-        return (
-            <div className="flex-1">
-                <div className="h-80 w-full min-w-[21rem] animate-pulse rounded-[10px] bg-[rgba(163,177,138,0.25)] sm:h-[25rem]" />
-            </div>
-        );
-    }
-    if (Array.isArray(statement) && statement.length === 0) {
-        return null;
-    }
-    if (chartData.length === 0) {
-        return null;
-    }
-
-    return (
-        period === "quarterly" ? (
-            <div className="flex-1">
-                <GraphCard graphClicked={graphClicked}>
-                    <GraphTitle
-                        title="Earning per Share"
-                        explanation={explanation}
-                        percentChange={percentChange}
-                        timeRange={timeRange}
-                        setTimeRange={setTimeRange}
-                        graphClicked={graphClicked}
-                        setGraphClicked={setGraphClicked}
-                    />
-                    <div onClick={() => {setGraphClicked(true);}} className="min-h-0 w-full flex-1">
-                        <ResponsiveContainer>
-                            <LineChart
-                            data={chartData}
-                            margin={{
-                                top: 5,
-                                right: 30,
-                                left: 20,
-                                bottom: 5,
-                            }}
-                            >
-                            <CartesianGrid strokeDasharray="" vertical={false} stroke="var(--main-dry-sage)"/>
-                            <XAxis dataKey="fiscalDateEnding" stroke="var(--text-main)" interval="equidistantPreserveStart" tick={{fontSize: 12}} />
-                            <YAxis tickFormatter={(value) => (Number.isFinite(value) ? `$${value.toFixed(2)}` : "--")} stroke="var(--text-main)" domain={[dataMin => dataMin * 0.95, dataMax => dataMax * 1.05]}/>
-                            <Tooltip formatter={(value) => `$${value}`}/>
-                            <Legend />
-                            <Line name="reported EPS" type="monotone" dataKey="reportedEPS" stroke="#588157" strokeWidth={0} dot={{ fill: "#588157", r: 5}} activeDot={{ r: 8, fill: "#A3B18A"}} legendType="circle" />
-                            </LineChart>
-                        </ResponsiveContainer>
-                    </div>
-                </GraphCard>
-            </div>
-        ) : (
-            <div className="flex-1">
-                <GraphCard graphClicked={graphClicked}>
-                    <GraphTitle
-                        title="Earning per Share"
-                        explanation={explanation}
-                        percentChange={percentChange}
-                        timeRange={timeRange}
-                        setTimeRange={setTimeRange}
-                        graphClicked={graphClicked}
-                        setGraphClicked={setGraphClicked}
-                    />
-                    <div onClick={() => {setGraphClicked(true);}} className="min-h-0 w-full flex-1">
-                        <ResponsiveContainer>
-                            <LineChart
-                            data={chartData}
-                            margin={{
-                                top: 5,
-                                right: 30,
-                                left: 20,
-                                bottom: 5,
-                            }}
-                            >
-                            <CartesianGrid strokeDasharray="" vertical={false} stroke="var(--main-dry-sage)"/>
-                            <XAxis dataKey="fiscalDateEnding" stroke="var(--text-main)" interval="equidistantPreserveStart" tick={{fontSize: 12}} />
-                            <YAxis tickFormatter={(value) => (Number.isFinite(value) ? `$${value.toFixed(2)}` : "--")} stroke="var(--text-main)" domain={[dataMin => dataMin * 0.95, dataMax => dataMax * 1.05]}/>
-                            <Tooltip formatter={(value) => `$${value}`}/>
-                            <Legend />
-                            <Line name="reported EPS" type="monotone" dataKey="reportedEPS" stroke="#588157" strokeWidth={0} dot={{ fill: "#588157", r: 5}} activeDot={{ r: 8, fill: "#A3B18A"}} legendType="circle" />
-                            </LineChart>
-                        </ResponsiveContainer>
-                    </div>
-                </GraphCard>
-            </div>
-        )
-    )
+function isUsable(value) {
+  if (value === null || value === undefined) return false;
+  if (typeof value === "string" && (value.trim().toLowerCase() === "none" || value.trim() === "")) return false;
+  return Number.isFinite(Number(value));
 }
 
-export default EPSGraph
+function EPSGraph({ statement, period }) {
+  const [timeRange, setTimeRange] = useState("all");
+
+  const reports = useMemo(() => {
+    if (!statement) return [];
+    if (Array.isArray(statement) && statement.length === 0) return [];
+    return filterReports(
+      statement[period === "annually" ? "annualEarnings" : "quarterlyEarnings"] ?? [],
+      timeRange,
+      "fiscalDateEnding"
+    );
+  }, [statement, timeRange, period]);
+
+  const percentChange = useMemo(
+    () => (reports.length === 0 ? NaN : getPercentChange(reports, "reportedEPS")),
+    [reports]
+  );
+
+  const chartData = useMemo(() => reports.filter((report) => isUsable(report.reportedEPS)), [reports]);
+
+  if (statement === null) return <ReportChartSkeleton />;
+  if (Array.isArray(statement) && statement.length === 0) return null;
+  if (chartData.length === 0) return null;
+
+  return (
+    <ReportChartCard
+      title="Earning per Share"
+      explanation={explanation}
+      deltas={[{ value: percentChange }]}
+      frequency={period === "annually" ? "Annual" : "Quarterly"}
+      timeRange={timeRange}
+      onTimeRangeChange={setTimeRange}
+    >
+      {/* Reported EPS is a scatter of period-end values: dots, no connecting line. */}
+      <LineChart
+        label="Earning per Share chart"
+        labels={chartData.map((report) => String(report.fiscalDateEnding ?? ""))}
+        series={[
+          {
+            label: "Reported EPS",
+            color: "var(--chart-up)",
+            values: chartData.map((report) => Number(report.reportedEPS)),
+          },
+        ]}
+        showLine={false}
+        pointRadius={4.5}
+        format={(value) => `$${Number(value).toFixed(2)}`}
+        width={560}
+        height={210}
+      />
+    </ReportChartCard>
+  );
+}
+
+export default EPSGraph;

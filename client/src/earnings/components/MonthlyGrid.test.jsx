@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, test } from "vitest";
 import MonthlyGrid from "./MonthlyGrid.jsx";
 import { daysByDate, weekdayCells } from "../earningsWindow.js";
@@ -13,11 +14,13 @@ function day(date, tiles) {
 
 function renderGrid(days, monthAnchor = "2026-10-12") {
     return render(
-        <MonthlyGrid
-            cells={weekdayCells("2026-09-28", 35)}
-            daysByDate={daysByDate(days)}
-            monthAnchor={monthAnchor}
-        />,
+        <MemoryRouter>
+            <MonthlyGrid
+                cells={weekdayCells("2026-09-28", 35)}
+                daysByDate={daysByDate(days)}
+                monthAnchor={monthAnchor}
+            />
+        </MemoryRouter>,
     );
 }
 
@@ -102,8 +105,8 @@ describe("MonthlyGrid", () => {
         const { container } = renderGrid([]);
 
         // Sep 28 is the grid's first cell but belongs to September, not October.
-        expect(container.querySelector('[data-date="2026-09-28"]').className).toContain("opacity-40");
-        expect(container.querySelector('[data-date="2026-10-01"]').className).not.toContain("opacity-40");
+        expect(container.querySelector('[data-date="2026-09-28"]').className).toContain("is-out");
+        expect(container.querySelector('[data-date="2026-10-01"]').className).not.toContain("is-out");
     });
 
     test("renders an empty cell for a date the server omitted", () => {

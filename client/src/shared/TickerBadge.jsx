@@ -1,33 +1,50 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { companyLogoUrl } from "./companyLogoUrl.js";
 
-// A ticker's logo, falling back to a chip with the ticker on it. Lifted out of
-// the dip watchlist sidebar so the earnings tiles get the same fallback instead
-// of a second copy that can drift.
+// Candidate logo URLs, tried in order. Share-class tickers such as AKO.A have
+// no logo under the dotted form at logo.dev, but the dash form (AKO-A) resolves.
+function logoSources(symbol, size) {
+    const sources = [];
+    const add = (value) => {
+        if (value && !sources.includes(value)) {
+            sources.push(value);
+        }
+    };
+
+    add(companyLogoUrl(symbol, size * 2));
+    if (String(symbol).includes(".")) {
+        add(companyLogoUrl(String(symbol).replace(/\./g, "-"), size * 2));
+    }
+
+    return sources;
+}
+
+// A ticker's logo, falling back to a chip with the ticker on it. Shared by the
+// dip watchlist, earnings tiles and symbol chart cards so the fallback chain
+// lives in one place.
 //
 // `size` is the rendered diameter in pixels. The logo is requested at 2x so a
-// retina display gets a crisp image, which is why the sidebar's 40px badge asks
-// logo.dev for an 80px file.
+// retina display gets a crisp image, which is why a 40px badge asks logo.dev
+// for an 80px file.
 function TickerBadge({ symbol, size = 40 }) {
-    const [logoFailed, setLogoFailed] = useState(false);
+    // Tie the failure count to the symbol rather than a bare number: a recycled
+    // badge then starts fresh for a new symbol.
+    const [failure, setFailure] = useState({ symbol: null, count: 0 });
+    const failedCount = failure.symbol === symbol ? failure.count : 0;
+    const sources = logoSources(symbol, size);
+    const src = sources[failedCount];
 
-    // Rows are keyed by symbol, so a recycled badge must clear a previous failure.
-    useEffect(() => {
-        setLogoFailed(false);
-    }, [symbol]);
-
-    const logoUrl = companyLogoUrl(symbol, size * 2);
-
-    if (logoUrl && !logoFailed) {
+    if (src) {
         return (
             <img
-                src={logoUrl}
+                key={src}
+                src={src}
                 // The ticker is spelled out right next to this, so describing the
                 // image would only make a screen reader say the symbol twice.
                 alt=""
-                onError={() => setLogoFailed(true)}
+                onError={() => setFailure({ symbol, count: failedCount + 1 })}
                 style={{ width: size, height: size }}
-                className="shrink-0 rounded-full bg-[rgba(218,215,205,0.15)] object-cover"
+                className="ticker-logo"
             />
         );
     }
@@ -38,9 +55,9 @@ function TickerBadge({ symbol, size = 40 }) {
             style={{
                 width: size,
                 height: size,
-                fontSize: Math.max(8, Math.round(size * 0.26)),
+                fontSize: Math.max(10, Math.round(size * 0.3)),
             }}
-            className="flex shrink-0 items-center justify-center rounded-full bg-[rgba(218,215,205,0.15)] font-semibold tracking-wide text-[var(--text-main)]"
+            className="ticker-chip"
         >
             {symbol}
         </span>

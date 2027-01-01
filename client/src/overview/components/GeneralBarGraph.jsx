@@ -1,15 +1,7 @@
 import { useMemo, useState } from "react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import GraphTitle from "./GraphTitle.jsx";
-import GraphCard from "./GraphCard.jsx";
-import CustomBar from "./CustomBar.jsx";
-import CustomActiveBar from "./CustomActiveBar.jsx";
+import ReportChartCard, { ReportChartSkeleton } from "./ReportChartCard.jsx";
+import BarChart from "../../design/charts/BarChart.jsx";
 import { filterReports, getPercentChange, formatToUnits, hasAnyValue } from "../../helpers/GraphsHelper.js";
-
-const defaultDomain = [
-  (dataMin) => dataMin * 0.95,
-  (dataMax) => dataMax * 1.05,
-];
 
 function resolveReports(statement, period, timeRange, xDataKey = "fiscalDateEnding") {
   if (!statement) return [];
@@ -20,6 +12,18 @@ function resolveReports(statement, period, timeRange, xDataKey = "fiscalDateEndi
   return filterReports(sourceReports, timeRange, xDataKey);
 }
 
+function toNumber(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+}
+
+const identity = (value) => String(value);
+
+/**
+ * Single-series bar chart for a statement line item. Bars are coloured by sign
+ * (positive green, negative red); the card shows the change across the visible
+ * range, a per-chart time range and an explanation popover.
+ */
 export default function GeneralBarGraph({
   statement,
   period,
@@ -28,22 +32,17 @@ export default function GeneralBarGraph({
   xDataKey = "fiscalDateEnding",
   barName,
   explanation,
-  yDomain = defaultDomain,
   yTickFormatter,
   tooltipFormatter,
 }) {
   const [timeRange, setTimeRange] = useState("all");
-  const [graphClicked, setGraphClicked] = useState(false);
 
   const reports = useMemo(
     () => resolveReports(statement, period, timeRange, xDataKey),
     [statement, period, timeRange, xDataKey]
   );
-  const resolvedYDomain = yDomain === null ? undefined : yDomain;
-  const resolvedYTickFormatter =
-    yTickFormatter === null ? undefined : yTickFormatter ?? formatToUnits;
-  const resolvedTooltipFormatter =
-    tooltipFormatter === null ? undefined : tooltipFormatter ?? formatToUnits;
+  const axisFormat = yTickFormatter === null ? identity : (yTickFormatter ?? formatToUnits);
+  const tipFormat = tooltipFormatter === null ? identity : (tooltipFormatter ?? formatToUnits);
 
   const percentChange = useMemo(() => {
     if (!reports.length) {
@@ -55,11 +54,7 @@ export default function GeneralBarGraph({
   const hasData = useMemo(() => hasAnyValue(reports, dataKey), [reports, dataKey]);
 
   if (statement === null) {
-    return (
-      <div className="flex-1">
-        <div className="h-80 w-full min-w-[21rem] animate-pulse rounded-[10px] bg-[rgba(163,177,138,0.25)] sm:h-[25rem]" />
-      </div>
-    );
+    return <ReportChartSkeleton />;
   }
 
   if (Array.isArray(statement) && statement.length === 0) {
@@ -70,57 +65,32 @@ export default function GeneralBarGraph({
     return null;
   }
 
+  const categories = reports.map((report) => ({
+    label: String(report[xDataKey] ?? ""),
+    values: { v: toNumber(report[dataKey]) },
+  }));
+
   return (
-    <div className="flex-1">
-      <GraphCard graphClicked={graphClicked}>
-        <GraphTitle
-          title={title}
-          explanation={explanation}
-          percentChange={percentChange}
-          timeRange={timeRange}
-          setTimeRange={setTimeRange}
-          graphClicked={graphClicked}
-          setGraphClicked={setGraphClicked}
-        />
-        <div
-          onClick={() => {
-            setGraphClicked(true);
-          }}
-          className="min-h-0 w-full flex-1"
-        >
-          <ResponsiveContainer>
-            <BarChart
-              data={reports}
-              margin={{
-                top: 5,
-                right: 30,
-                left: 20,
-                bottom: 5,
-              }}
-            >
-              <CartesianGrid strokeDasharray="" vertical={false} stroke="var(--main-dry-sage)" />
-              <XAxis
-                dataKey={xDataKey}
-                interval="equidistantPreserveStart"
-                stroke="var(--text-main)"
-                tick={{ fontSize: 12 }}
-              />
-              <YAxis
-                tickFormatter={resolvedYTickFormatter}
-                stroke="var(--text-main)"
-                domain={resolvedYDomain}
-              />
-              <Tooltip formatter={resolvedTooltipFormatter} />
-              <Bar
-                name={barName ?? title}
-                dataKey={dataKey}
-                shape={<CustomBar />}
-                activeBar={<CustomActiveBar />}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </GraphCard>
-    </div>
+    <ReportChartCard
+      title={title}
+      explanation={explanation}
+      deltas={[{ value: percentChange }]}
+      frequency={period === "annually" ? "Annual" : "Quarterly"}
+      timeRange={timeRange}
+      onTimeRangeChange={setTimeRange}
+    >
+      <BarChart
+        label={`${title} chart`}
+        categories={categories}
+        series={[{ key: "v", label: barName ?? title, color: "var(--chart-up)" }]}
+        colorByValue
+        zeroLine
+        format={tipFormat}
+        axisFormat={axisFormat}
+        tipTitle={(category) => category.label}
+        width={560}
+        height={200}
+      />
+    </ReportChartCard>
   );
 }

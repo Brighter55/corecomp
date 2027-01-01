@@ -29,7 +29,7 @@ test('stealth mode hides money amounts across reload and restores them', async (
   const hideButton = page.getByRole('button', { name: 'Hide money amounts' });
   await expect(hideButton).toHaveAttribute('aria-pressed', 'false');
 
-  const total = page.locator('.head-total-amount');
+  const total = page.locator('.pf-total');
   await expect(total).toHaveText(/^\$[\d,]+\.\d{2}$/);
   const original = await total.innerText();
   expect(original).not.toBe('$0.00');
@@ -40,7 +40,7 @@ test('stealth mode hides money amounts across reload and restores them', async (
     page.getByRole('button', { name: 'Show money amounts' }),
   ).toHaveAttribute('aria-pressed', 'true');
   await expect(total).toHaveText(MASKED_TOTAL);
-  await expect(page.locator('.head-change')).toContainText('%');
+  await expect(page.locator('.pf-total-delta')).toContainText('%');
   await expect(
     page
       .getByRole('article', { name: 'Transactions' })
@@ -76,6 +76,6 @@ test('starts hidden when the preference is stored', async ({ page }) => {
   await expect(
     page.getByRole('button', { name: 'Show money amounts' }),
   ).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.head-total-amount')).toHaveText(MASKED_TOTAL);
+  await expect(page.locator('.pf-total')).toHaveText(MASKED_TOTAL);
   expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe('1');
 });

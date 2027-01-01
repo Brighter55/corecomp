@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
+import { Button } from "../../design/primitives.jsx";
 import { formatUnits } from "../analysisView.js";
 import { fetchShareLink, importActivity, sharePortfolio } from "../portfolioApi.js";
-import { XIcon } from "./Common.jsx";
+import { Icon } from "./Common.jsx";
 import Modal from "./Modal.jsx";
 
 export function BenchmarkDialog({ open, value, options, onApply, onClose }) {
@@ -15,7 +16,6 @@ export function BenchmarkDialog({ open, value, options, onApply, onClose }) {
   return (
     <Modal open={open} onClose={onClose} labelledBy="bench-title">
       <form
-        className="modal"
         onSubmit={(event) => {
           event.preventDefault();
           onApply(selected);
@@ -23,37 +23,39 @@ export function BenchmarkDialog({ open, value, options, onApply, onClose }) {
       >
         <div className="modal-head">
           <div>
-            <p className="eyebrow">Compare against</p>
-            <h2 id="bench-title">Choose a benchmark</h2>
+            <span className="eyebrow">Compare against</span>
+            <h2 className="modal-title" id="bench-title">Choose a benchmark</h2>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Close benchmark picker">
-            <XIcon />
+            <Icon name="close" />
           </button>
         </div>
-        <div className="check-list">
-          {options.map((option) => (
-            <label className="check" key={option.symbol}>
-              <input
-                type="radio"
-                name="bench"
-                value={option.symbol}
-                checked={selected === option.symbol}
-                onChange={() => setSelected(option.symbol)}
-              />
-              <span>
-                <strong>{option.label}</strong>
-                <small>{option.description}</small>
-              </span>
-            </label>
-          ))}
+        <div className="modal-body">
+          <div className="check-list">
+            {options.map((option) => (
+              <label className="check" key={option.symbol}>
+                <input
+                  type="radio"
+                  name="bench"
+                  value={option.symbol}
+                  checked={selected === option.symbol}
+                  onChange={() => setSelected(option.symbol)}
+                />
+                <span>
+                  <strong>{option.label}</strong>
+                  <small>{option.description}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="field-hint">
+            The benchmark applies to every chart on this page. These are index funds,
+            not the index level itself, because the data provider serves funds.
+          </p>
         </div>
-        <p className="modal-note">
-          The benchmark applies to every chart on this page. These are index funds,
-          not the index level itself, because the data provider serves funds.
-        </p>
-        <div className="modal-foot">
-          <button className="btn btn-ghost" type="button" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" type="submit">Apply</button>
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit">Apply</Button>
         </div>
       </form>
     </Modal>
@@ -74,7 +76,6 @@ export function CustomRangeDialog({ open, value, onApply, onClose }) {
   return (
     <Modal open={open} onClose={onClose} labelledBy="custom-title">
       <form
-        className="modal"
         onSubmit={(event) => {
           event.preventDefault();
           if (from && to) onApply({ from, to });
@@ -82,56 +83,48 @@ export function CustomRangeDialog({ open, value, onApply, onClose }) {
       >
         <div className="modal-head">
           <div>
-            <p className="eyebrow">Date window</p>
-            <h2 id="custom-title">Custom date range</h2>
+            <span className="eyebrow">Date window</span>
+            <h2 className="modal-title" id="custom-title">Custom date range</h2>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Close date range">
-            <XIcon />
+            <Icon name="close" />
           </button>
         </div>
-        <div style={{ display: "flex", gap: 12, marginTop: 16 }}>
-          <label style={{ display: "grid", gap: 6, flex: 1 }}>
-            <span style={{ fontSize: 12, color: "var(--muted)" }}>From</span>
-            <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} required />
-          </label>
-          <label style={{ display: "grid", gap: 6, flex: 1 }}>
-            <span style={{ fontSize: 12, color: "var(--muted)" }}>To</span>
-            <input type="date" value={to} onChange={(event) => setTo(event.target.value)} required />
-          </label>
+        <div className="modal-body">
+          <div className="form-grid-2">
+            <div className="field">
+              <label className="field-label" htmlFor="custom-from">From</label>
+              <input
+                className="input"
+                id="custom-from"
+                type="date"
+                value={from}
+                onChange={(event) => setFrom(event.target.value)}
+                required
+              />
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="custom-to">To</label>
+              <input
+                className="input"
+                id="custom-to"
+                type="date"
+                value={to}
+                onChange={(event) => setTo(event.target.value)}
+                required
+              />
+            </div>
+          </div>
+          <p className="field-hint">
+            The provider keeps five calendar years of prices. An earlier start is
+            clamped to the oldest available session.
+          </p>
         </div>
-        <p className="modal-note">
-          The provider keeps five calendar years of prices. An earlier start is
-          clamped to the oldest available session.
-        </p>
-        <div className="modal-foot">
-          <button className="btn btn-ghost" type="button" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" type="submit">Apply</button>
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit">Apply</Button>
         </div>
       </form>
-    </Modal>
-  );
-}
-
-export function InfoDialog({ open, title, body, onClose }) {
-  return (
-    <Modal open={open} onClose={onClose} labelledBy="info-title">
-      <div className="modal">
-        <div className="modal-head">
-          <div>
-            <p className="eyebrow">About this chart</p>
-            <h2 id="info-title">{title}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} aria-label="Close help">
-            <XIcon />
-          </button>
-        </div>
-        <p style={{ marginTop: 16, fontSize: 13.5, lineHeight: 1.6, color: "var(--ink-soft)" }}>
-          {body}
-        </p>
-        <div className="modal-foot">
-          <button className="btn btn-primary" type="button" onClick={onClose}>Close</button>
-        </div>
-      </div>
     </Modal>
   );
 }
@@ -146,9 +139,6 @@ const EMPTY = {
   shares: "",
   price: "",
 };
-
-const fieldStyle = { display: "grid", gap: 6 };
-const labelStyle = { fontSize: 12, color: "var(--muted)" };
 
 export function AddTransactionDialog({ open, initialKind = "BUY", onSave, onClose, error }) {
   const [form, setForm] = useState(EMPTY);
@@ -178,39 +168,60 @@ export function AddTransactionDialog({ open, initialKind = "BUY", onSave, onClos
 
   return (
     <Modal open={open} onClose={onClose} labelledBy="add-title">
-      <form className="modal" onSubmit={submit}>
+      <form onSubmit={submit}>
         <div className="modal-head">
           <div>
-            <p className="eyebrow">Manual entry</p>
-            <h2 id="add-title">Add a transaction</h2>
+            <span className="eyebrow">Manual entry</span>
+            <h2 className="modal-title" id="add-title">Add a transaction</h2>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Close transaction form">
-            <XIcon />
+            <Icon name="close" />
           </button>
         </div>
 
-        <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
-          <label style={fieldStyle}>
-            <span style={labelStyle}>Symbol</span>
-            <input value={form.symbol} onChange={update("symbol")} placeholder="AAPL" required autoFocus />
-          </label>
-          <label style={fieldStyle}>
-            <span style={labelStyle}>Date</span>
-            <input type="date" value={form.trade_date} onChange={update("trade_date")} required />
-          </label>
-          <label style={fieldStyle}>
-            <span style={labelStyle}>Type</span>
-            <select value={form.kind} onChange={update("kind")}>
-              <option value="BUY">Buy</option>
-              <option value="SELL">Sell</option>
-              <option value="DIVIDEND">Dividend</option>
-            </select>
-          </label>
+        <div className="modal-body">
+          <div className="field">
+            <label className="field-label" htmlFor="tx-symbol">Symbol</label>
+            <input
+              className="input"
+              id="tx-symbol"
+              value={form.symbol}
+              onChange={update("symbol")}
+              placeholder="AAPL"
+              autoComplete="off"
+              spellCheck="false"
+              required
+              autoFocus
+            />
+          </div>
+          <div className="form-grid-2">
+            <div className="field">
+              <label className="field-label" htmlFor="tx-date">Date</label>
+              <input
+                className="input"
+                id="tx-date"
+                type="date"
+                value={form.trade_date}
+                onChange={update("trade_date")}
+                required
+              />
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="tx-kind">Type</label>
+              <select className="select" id="tx-kind" value={form.kind} onChange={update("kind")}>
+                <option value="BUY">Buy</option>
+                <option value="SELL">Sell</option>
+                <option value="DIVIDEND">Dividend</option>
+              </select>
+            </div>
+          </div>
 
           {isDividend ? (
-            <label style={fieldStyle}>
-              <span style={labelStyle}>Amount in dollars</span>
+            <div className="field">
+              <label className="field-label" htmlFor="tx-amount">Amount in dollars</label>
               <input
+                className="input"
+                id="tx-amount"
                 type="number"
                 min="0"
                 step="0.01"
@@ -219,13 +230,15 @@ export function AddTransactionDialog({ open, initialKind = "BUY", onSave, onClos
                 placeholder="120.00"
                 required
               />
-            </label>
+            </div>
           ) : (
             <>
-              <div style={{ display: "flex", gap: 12 }}>
-                <label style={{ ...fieldStyle, flex: 1 }}>
-                  <span style={labelStyle}>Shares</span>
+              <div className="form-grid-2">
+                <div className="field">
+                  <label className="field-label" htmlFor="tx-shares">Shares</label>
                   <input
+                    className="input"
+                    id="tx-shares"
                     type="number"
                     min="0"
                     step="any"
@@ -234,10 +247,12 @@ export function AddTransactionDialog({ open, initialKind = "BUY", onSave, onClos
                     placeholder="10"
                     required
                   />
-                </label>
-                <label style={{ ...fieldStyle, flex: 1 }}>
-                  <span style={labelStyle}>Price</span>
+                </div>
+                <div className="field">
+                  <label className="field-label" htmlFor="tx-price">Price</label>
                   <input
+                    className="input"
+                    id="tx-price"
                     type="number"
                     min="0"
                     step="0.01"
@@ -246,26 +261,34 @@ export function AddTransactionDialog({ open, initialKind = "BUY", onSave, onClos
                     placeholder="121.00"
                     required
                   />
-                </label>
+                </div>
               </div>
-              <label style={fieldStyle}>
-                <span style={labelStyle}>Total in dollars (derived from shares × price)</span>
-                <input value={total} readOnly aria-readonly="true" placeholder="0.00" />
-              </label>
+              <div className="field">
+                <label className="field-label" htmlFor="tx-total">
+                  Total in dollars (derived from shares × price)
+                </label>
+                <input
+                  className="input"
+                  id="tx-total"
+                  value={total}
+                  readOnly
+                  aria-readonly="true"
+                  placeholder="0.00"
+                />
+              </div>
             </>
           )}
+
+          <p className="field-hint">
+            A buy or sell stores the exact share count and price, and the total is
+            derived from them. A dividend records the cash amount directly.
+          </p>
+          {error ? <p className="form-summary" role="alert">{error}</p> : null}
         </div>
 
-        <p className="modal-note">
-          A buy or sell stores the exact share count and price, and the total is
-          derived from them. A dividend records the cash amount directly.
-        </p>
-        {error ? (
-          <p style={{ marginTop: 10, fontSize: 12.5, color: "var(--loss)" }}>{error}</p>
-        ) : null}
-        <div className="modal-foot">
-          <button className="btn btn-ghost" type="button" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" type="submit">Save</button>
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit">Save</Button>
         </div>
       </form>
     </Modal>
@@ -300,30 +323,49 @@ export function SplitDialog({ open, onSave, onClose, error }) {
 
   return (
     <Modal open={open} onClose={onClose} labelledBy="split-title">
-      <form className="modal" onSubmit={submit}>
+      <form onSubmit={submit}>
         <div className="modal-head">
           <div>
-            <p className="eyebrow">Corporate action</p>
-            <h2 id="split-title">Add a split</h2>
+            <span className="eyebrow">Corporate action</span>
+            <h2 className="modal-title" id="split-title">Add a split</h2>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Close split form">
-            <XIcon />
+            <Icon name="close" />
           </button>
         </div>
 
-        <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
-          <label style={fieldStyle}>
-            <span style={labelStyle}>Symbol</span>
-            <input value={form.symbol} onChange={update("symbol")} placeholder="AAPL" required autoFocus />
-          </label>
-          <label style={fieldStyle}>
-            <span style={labelStyle}>Effective date</span>
-            <input type="date" value={form.effective_date} onChange={update("effective_date")} required />
-          </label>
-          <div style={{ display: "flex", gap: 12 }}>
-            <label style={{ ...fieldStyle, flex: 1 }}>
-              <span style={labelStyle}>New shares</span>
+        <div className="modal-body">
+          <div className="field">
+            <label className="field-label" htmlFor="split-symbol">Symbol</label>
+            <input
+              className="input"
+              id="split-symbol"
+              value={form.symbol}
+              onChange={update("symbol")}
+              placeholder="AAPL"
+              autoComplete="off"
+              spellCheck="false"
+              required
+              autoFocus
+            />
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="split-date">Effective date</label>
+            <input
+              className="input"
+              id="split-date"
+              type="date"
+              value={form.effective_date}
+              onChange={update("effective_date")}
+              required
+            />
+          </div>
+          <div className="form-grid-2">
+            <div className="field">
+              <label className="field-label" htmlFor="split-new">New shares</label>
               <input
+                className="input"
+                id="split-new"
                 type="number"
                 min="1"
                 step="1"
@@ -332,10 +374,12 @@ export function SplitDialog({ open, onSave, onClose, error }) {
                 placeholder="10"
                 required
               />
-            </label>
-            <label style={{ ...fieldStyle, flex: 1 }}>
-              <span style={labelStyle}>Old shares</span>
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="split-old">Old shares</label>
               <input
+                className="input"
+                id="split-old"
                 type="number"
                 min="1"
                 step="1"
@@ -344,20 +388,18 @@ export function SplitDialog({ open, onSave, onClose, error }) {
                 placeholder="1"
                 required
               />
-            </label>
+            </div>
           </div>
+          <p className="field-hint">
+            A 10-for-1 split is 10 new shares for 1 old share. The ratio applies to
+            every lot you held on the effective date.
+          </p>
+          {error ? <p className="form-summary" role="alert">{error}</p> : null}
         </div>
 
-        <p className="modal-note">
-          A 10-for-1 split is 10 new shares for 1 old share. The ratio applies to
-          every lot you held on the effective date.
-        </p>
-        {error ? (
-          <p style={{ marginTop: 10, fontSize: 12.5, color: "var(--loss)" }}>{error}</p>
-        ) : null}
-        <div className="modal-foot">
-          <button className="btn btn-ghost" type="button" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" type="submit">Save split</button>
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit">Save split</Button>
         </div>
       </form>
     </Modal>
@@ -510,90 +552,83 @@ export function ShareDialog({ open, defaultHideMoney, onClose }) {
   }
 
   return (
-    <Modal open={open} onClose={onClose} className="share-dialog" labelledBy="share-dialog-title">
-      <div className="modal share-modal">
+    <Modal open={open} onClose={onClose} labelledBy="share-dialog-title">
+      <div>
         <div className="modal-head">
-          <h2 id="share-dialog-title">Share portfolio</h2>
+          <div>
+            <h2 className="modal-title" id="share-dialog-title">Share portfolio</h2>
+            <p className="modal-desc">Share a read-only view of this portfolio.</p>
+          </div>
           <button
-            className="icon-btn share-close"
+            className="icon-btn"
             id="share-close-btn"
             type="button"
             onClick={onClose}
             aria-label="Close share dialog"
           >
-            <XIcon />
+            <Icon name="close" />
           </button>
         </div>
-        <p className="modal-note">Share a read-only view of this portfolio.</p>
-        <button
-          className={"share-option" + (draftHideMoney ? " is-on" : "")}
-          id="share-hide-toggle"
-          type="button"
-          role="switch"
-          aria-checked={draftHideMoney}
-          aria-labelledby="share-hide-label"
-          aria-describedby="share-hide-hint"
-          disabled={!ready || saving}
-          onClick={toggleHideMoney}
-        >
-          <span className="share-option-text">
-            <strong id="share-hide-label">Hide money amounts</strong>
-            <small id="share-hide-hint">Visitors won't see dollar amounts on the shared page.</small>
-          </span>
-          <span className="share-switch" aria-hidden="true">
-            <span className="share-switch-knob" />
-          </span>
-        </button>
-        <div className="share-link-row">
-          <label className="sr-only" htmlFor="share-link">Portfolio link</label>
-          <input
-            className="share-link-input"
-            id="share-link"
-            type="text"
-            readOnly
-            ref={inputRef}
-            value={url}
-            placeholder={status === "loading" ? "Creating link…" : ""}
-          />
-          <button
-            className={"btn btn-primary share-copy-btn" + (copied ? " is-copied" : "")}
-            id="share-copy-btn"
-            type="button"
-            onClick={copyLink}
-            disabled={!url || dirty}
-            title={dirty ? "Save your changes before copying the link" : undefined}
-          >
-            <svg className="od-icon share-copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="8" y="8" width="12" height="12" rx="2" />
-              <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
-            </svg>
-            <svg className="od-icon share-check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m5 12 4.5 4.5L19 7" />
-            </svg>
-            <span id="share-copy-label">{copied ? "Copied" : "Copy link"}</span>
-          </button>
+        <div className="modal-body">
+          <div className="share-row">
+            <div>
+              <div className="share-row-title" id="share-hide-label">Hide money amounts</div>
+              <div className="share-row-sub" id="share-hide-hint">
+                Visitors won&rsquo;t see dollar amounts on the shared page.
+              </div>
+            </div>
+            <button
+              className="toggle"
+              id="share-hide-toggle"
+              type="button"
+              role="switch"
+              aria-checked={draftHideMoney}
+              aria-labelledby="share-hide-label"
+              aria-describedby="share-hide-hint"
+              disabled={!ready || saving}
+              onClick={toggleHideMoney}
+            />
+          </div>
+          <div className="share-link-row">
+            <label className="sr-only" htmlFor="share-link">Portfolio link</label>
+            <input
+              className="input"
+              id="share-link"
+              type="text"
+              readOnly
+              ref={inputRef}
+              value={url}
+              placeholder={status === "loading" ? "Creating link…" : ""}
+            />
+            <button
+              className={"btn btn-primary share-copy-btn" + (copied ? " is-copied" : "")}
+              id="share-copy-btn"
+              type="button"
+              onClick={copyLink}
+              disabled={!url || dirty}
+              title={dirty ? "Save your changes before copying the link" : undefined}
+            >
+              <Icon name="copy" className="share-copy-icon" />
+              <Icon name="check" className="share-check-icon" />
+              <span id="share-copy-label">{copied ? "Copied" : "Copy link"}</span>
+            </button>
+          </div>
+          <p className="share-feedback" id="share-feedback" role="status" aria-live="polite">
+            {feedback}
+          </p>
         </div>
-        <p className="share-feedback" id="share-feedback" role="status" aria-live="polite">
-          {feedback}
-        </p>
-        <div className="modal-foot">
+        <div className="modal-actions">
           <button
-            className="btn btn-ghost"
+            className="btn btn-secondary"
             id="share-native-btn"
             type="button"
             hidden={!canNativeShare}
             onClick={nativeShare}
           >
-            <svg className="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="18" cy="5" r="3" />
-              <circle cx="6" cy="12" r="3" />
-              <circle cx="18" cy="19" r="3" />
-              <path d="m8.59 13.51 6.83 3.98" />
-              <path d="m15.41 6.51-6.82 3.98" />
-            </svg>
+            <Icon name="share" />
             Share…
           </button>
-          <button className="btn btn-ghost" id="share-done-btn" type="button" onClick={onClose}>
+          <button className="btn btn-secondary" id="share-done-btn" type="button" onClick={onClose}>
             Done
           </button>
           <button
@@ -664,73 +699,73 @@ export function ImportDialog({ open, onClose, onImported }) {
 
   return (
     <Modal open={open} onClose={onClose} labelledBy="import-title">
-      <div className="modal">
+      <div>
         <div className="modal-head">
           <div>
-            <p className="eyebrow">Broker activity</p>
-            <h2 id="import-title">Import activity</h2>
+            <span className="eyebrow">Broker activity</span>
+            <h2 className="modal-title" id="import-title">Import activity</h2>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Close import">
-            <XIcon />
+            <Icon name="close" />
           </button>
         </div>
 
-        <label style={{ ...fieldStyle, marginTop: 16 }}>
-          <span style={labelStyle}>Activity CSV</span>
-          <input type="file" accept=".csv" onChange={choose} />
-        </label>
-
-        {busy && !preview ? (
-          <p className="modal-note">Reading the file…</p>
-        ) : null}
-
-        {preview ? (
-          <div style={{ marginTop: 14, fontSize: 12.5, lineHeight: 1.65, color: "var(--ink-soft)" }}>
-            <p>{preview.rows.length} ledger rows.</p>
-            {counts.length ? (
-              <p>{counts.map(([kind, count]) => `${kind} ${count}`).join(" · ")}</p>
-            ) : null}
-            <p>{preview.skipped} skipped.</p>
-            {unresolved.length ? (
-              <>
-                <p style={{ marginTop: 8, color: "var(--loss)" }}>Unresolved splits</p>
-                <ul style={{ margin: "2px 0 0", paddingLeft: 18 }}>
-                  {unresolved.map((split) => (
-                    <li key={`${split.symbol}-${split.trade_date}`}>
-                      {split.symbol} on {split.trade_date}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : null}
-            {positions.length ? (
-              <>
-                <p style={{ marginTop: 8 }}>Resulting positions</p>
-                <ul style={{ margin: "2px 0 0", paddingLeft: 18 }}>
-                  {positions.map(([symbol, units]) => (
-                    <li key={symbol}>
-                      {symbol} {formatUnits(units)} units
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : null}
+        <div className="modal-body">
+          <div className="field">
+            <label className="field-label" htmlFor="import-file">Activity CSV</label>
+            <input
+              className="input import-file"
+              id="import-file"
+              type="file"
+              accept=".csv"
+              onChange={choose}
+            />
           </div>
-        ) : null}
 
-        {error ? (
-          <p style={{ marginTop: 10, fontSize: 12.5, color: "var(--loss)" }}>{error}</p>
-        ) : null}
-        <div className="modal-foot">
-          <button className="btn btn-ghost" type="button" onClick={onClose}>Cancel</button>
-          <button
-            className="btn btn-primary"
-            type="button"
-            onClick={confirm}
-            disabled={!file || !preview || busy}
-          >
+          {busy && !preview ? <p className="field-hint">Reading the file…</p> : null}
+
+          {preview ? (
+            <div className="import-preview">
+              <p>{preview.rows.length} ledger rows.</p>
+              {counts.length ? (
+                <p>{counts.map(([kind, count]) => `${kind} ${count}`).join(" · ")}</p>
+              ) : null}
+              <p>{preview.skipped} skipped.</p>
+              {unresolved.length ? (
+                <>
+                  <p className="import-error">Unresolved splits</p>
+                  <ul>
+                    {unresolved.map((split) => (
+                      <li key={`${split.symbol}-${split.trade_date}`}>
+                        {split.symbol} on {split.trade_date}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+              {positions.length ? (
+                <>
+                  <p>Resulting positions</p>
+                  <ul>
+                    {positions.map(([symbol, units]) => (
+                      <li key={symbol}>
+                        {symbol} {formatUnits(units)} units
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+
+          {error ? <p className="form-summary" role="alert">{error}</p> : null}
+        </div>
+
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="button" onClick={confirm} disabled={!file || !preview || busy}>
             {busy && preview ? "Importing…" : "Confirm import"}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

@@ -12,38 +12,30 @@ const SESSION_LABELS = {
 
 function WeeklyBoard({ cells, daysByDate }) {
     return (
-        <div data-testid="weekly-board" className="grid grid-cols-1 gap-4 md:grid-cols-5">
+        <div data-testid="weekly-board" className="week-grid" role="list">
             {cells.map((iso) => {
                 const sessions = daysByDate.get(iso)?.sessions ?? [];
 
                 return (
-                    <section
-                        key={iso}
-                        aria-label={dayLabel(iso)}
-                        className="rounded-2xl border border-[var(--line-muted)] bg-[var(--surface-soft)] p-4"
-                    >
-                        <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-[var(--text-main)]">
-                            {dayLabel(iso)}
-                        </h3>
+                    <section key={iso} aria-label={dayLabel(iso)} className="day-col" role="listitem">
+                        <h3 className="day-date">{dayLabel(iso)}</h3>
 
                         {sessions.length === 0 ? (
-                            <p className="text-xs text-[var(--text-muted)]">No earnings</p>
+                            <p className="day-empty">No earnings</p>
                         ) : (
-                            <div className="space-y-4">
-                                {/* Array order is display order; the server owns it. */}
-                                {sessions.map((group) => (
-                                    <div key={group.session}>
-                                        <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                                            {SESSION_LABELS[group.session] ?? group.session}
-                                        </h4>
-                                        <div className="grid grid-cols-2 gap-3">
-                                            {group.tiles.map((tile) => (
-                                                <EarningsTile key={tile.symbol} tile={tile} />
-                                            ))}
-                                        </div>
+                            /* Array order is display order; the server owns it. */
+                            sessions.map((group) => (
+                                <div key={group.session} className="earn-group">
+                                    <h4 className="earn-group-label">
+                                        {SESSION_LABELS[group.session] ?? group.session}
+                                    </h4>
+                                    <div className="earn-tiles">
+                                        {group.tiles.map((tile) => (
+                                            <EarningsTile key={tile.symbol} tile={tile} />
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
+                                </div>
+                            ))
                         )}
                     </section>
                 );

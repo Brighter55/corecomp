@@ -1,5 +1,5 @@
 import EarningsTile from "./EarningsTile.jsx";
-import { cn } from "../../lib/utils.ts";
+import { cx } from "../../design/utils.js";
 import { dayOfMonth, flattenTiles, isSameMonth, weekdayHeaders } from "../earningsWindow.js";
 
 // A real day can hold hundreds of symbols and the feed carries no signal to
@@ -16,22 +16,19 @@ function MonthCell({ iso, day, inMonth }) {
         <div
             data-testid="month-cell"
             data-date={iso}
-            className={cn("min-h-[6.5rem] bg-[var(--bg-main)] p-2", !inMonth && "opacity-40")}
+            className={cx("month-cell", !inMonth && "is-out")}
         >
-            <p className="mb-2 text-xs font-semibold text-[var(--text-muted)]">{dayOfMonth(iso)}</p>
+            <span className="month-num">{dayOfMonth(iso)}</span>
 
             {tiles.length > 0 ? (
                 <>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="month-earns">
                         {visible.map((tile) => (
-                            <EarningsTile key={tile.symbol} tile={tile} size={48} />
+                            <EarningsTile key={tile.symbol} tile={tile} variant="monthly" />
                         ))}
                     </div>
                     {overflow > 0 ? (
-                        <p
-                            data-testid="month-overflow"
-                            className="mt-2 text-[11px] font-semibold text-[var(--main-dry-sage)]"
-                        >
+                        <p data-testid="month-overflow" className="month-overflow">
                             +{overflow} more
                         </p>
                     ) : null}
@@ -43,14 +40,15 @@ function MonthCell({ iso, day, inMonth }) {
 
 function MonthlyGrid({ cells, daysByDate, monthAnchor }) {
     return (
-        <div className="overflow-hidden rounded-2xl border border-[var(--line-muted)]">
-            {/* gap-px over a line-coloured background draws the hairline grid. */}
-            <div className="grid grid-cols-5 gap-px bg-[var(--line-muted)]">
+        <div
+            className="month-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Monthly earnings grid, scroll horizontally to see all days"
+        >
+            <div className="month-grid">
                 {weekdayHeaders().map((label) => (
-                    <div
-                        key={label}
-                        className="bg-[var(--bg-main)] py-2 text-center text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]"
-                    >
+                    <div key={label} className="month-dow">
                         {label}
                     </div>
                 ))}

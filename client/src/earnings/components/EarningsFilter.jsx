@@ -1,63 +1,81 @@
-import { useState } from "react";
-import { Filter } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/popover";
-import { cn } from "../../lib/utils.ts";
-import { NAV_BUTTON } from "./buttonStyles.js";
+import { useEffect, useRef, useState } from "react";
+import { Check, Filter } from "lucide-react";
+import { cx } from "../../design/utils.js";
 import { FILTERS } from "../earningsFilter.js";
 
-// The filter button and its popup. It reuses NAV_BUTTON so it reads as a
-// sibling of the week arrows, and the popup mirrors the view toggle's radio
-// pattern rather than pulling in a second radio implementation.
+// The filter button and its menu. The trigger reads as a sibling of the week
+// arrows (`.round-btn`), fills while a filter is on, and the menu keeps the
+// single-select radio semantics the page has always used.
 function EarningsFilter({ value, onChange }) {
     const [open, setOpen] = useState(false);
+    const wrapRef = useRef(null);
+    const buttonRef = useRef(null);
     const isActive = value !== "all";
 
-    return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-                <button
-                    type="button"
-                    aria-label="Filter stocks"
-                    // Filled while a filter is on, so the active state is visible
-                    // after the popup closes, not only while it is open.
-                    className={cn(
-                        NAV_BUTTON,
-                        isActive &&
-                            "border-[var(--main-dry-sage)] bg-[var(--main-dry-sage)] text-[var(--bg-main)]",
-                    )}
-                >
-                    <Filter className="h-4 w-4" aria-hidden="true" />
-                </button>
-            </PopoverTrigger>
-            <PopoverContent align="end" sideOffset={8} className="w-56 p-1.5">
-                <div role="radiogroup" aria-label="Filter stocks" className="flex flex-col gap-1">
-                    {FILTERS.map((entry) => {
-                        const isSelected = entry.key === value;
+    useEffect(() => {
+        if (!open) return undefined;
+        function onPointerDown(event) {
+            if (wrapRef.current && !wrapRef.current.contains(event.target)) setOpen(false);
+        }
+        function onKeyDown(event) {
+            if (event.key === "Escape") {
+                setOpen(false);
+                if (buttonRef.current) buttonRef.current.focus();
+            }
+        }
+        document.addEventListener("pointerdown", onPointerDown);
+        document.addEventListener("keydown", onKeyDown);
+        return () => {
+            document.removeEventListener("pointerdown", onPointerDown);
+            document.removeEventListener("keydown", onKeyDown);
+        };
+    }, [open]);
 
-                        return (
-                            <button
-                                key={entry.key}
-                                type="button"
-                                role="radio"
-                                aria-checked={isSelected}
-                                onClick={() => {
-                                    onChange(entry.key);
-                                    setOpen(false);
-                                }}
-                                className={cn(
-                                    "rounded-full px-3 py-1.5 text-left text-xs font-semibold tracking-wide transition",
-                                    isSelected
-                                        ? "bg-[var(--main-dry-sage)] text-[var(--bg-main)]"
-                                        : "text-[var(--text-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--text-main)]",
-                                )}
-                            >
-                                {entry.label}
-                            </button>
-                        );
-                    })}
-                </div>
-            </PopoverContent>
-        </Popover>
+    return (
+        <div className="filter-wrap" ref={wrapRef}>
+            <button
+                ref={buttonRef}
+                type="button"
+                className={cx("round-btn filter-btn", isActive && "is-active")}
+                aria-label={isActive ? "Filter stocks, 1 active" : "Filter stocks"}
+                aria-expanded={open}
+                aria-controls="earn-filter-menu"
+                onClick={() => setOpen((current) => !current)}
+            >
+                <Filter className="od-icon" aria-hidden="true" />
+                {isActive ? <span className="filter-count">1</span> : null}
+            </button>
+
+            <div
+                className="menu-panel filter-menu earn-menu"
+                id="earn-filter-menu"
+                role="radiogroup"
+                aria-label="Filter stocks"
+                hidden={!open}
+            >
+                <div className="menu-label">Stocks</div>
+                {FILTERS.map((entry) => {
+                    const isSelected = entry.key === value;
+
+                    return (
+                        <button
+                            key={entry.key}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            className="menu-item filter-opt"
+                            onClick={() => {
+                                onChange(entry.key);
+                                setOpen(false);
+                            }}
+                        >
+                            <span>{entry.label}</span>
+                            <Check className="od-icon" aria-hidden="true" />
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
     );
 }
 

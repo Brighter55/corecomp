@@ -1,9 +1,5 @@
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "../../components/ui/accordion";
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 
 const faqItems = [
   {
@@ -32,16 +28,41 @@ const faqItems = [
 ];
 
 export default function FAQ() {
+  const [openId, setOpenId] = useState<string | null>(null);
+
   return (
-    <Accordion type="single" collapsible className="w-full">
+    <div className="faq-list">
       {faqItems.map((item) => {
+        const open = openId === item.id;
+        const questionId = `faq-q-${item.id}`;
+        const answerId = `faq-a-${item.id}`;
         return (
-          <AccordionItem value={item.id} key={item.id}>
-            <AccordionTrigger>{item.title}</AccordionTrigger>
-            <AccordionContent>{item.content}</AccordionContent>
-          </AccordionItem>
+          <div className="faq-item" key={item.id}>
+            <h3 className="faq-q">
+              <button
+                className="faq-toggle"
+                type="button"
+                id={questionId}
+                aria-expanded={open}
+                aria-controls={answerId}
+                onClick={() => setOpenId(open ? null : item.id)}
+              >
+                <span className="faq-q-text">{item.title}</span>
+                <ChevronDown className="od-icon icon-20 faq-chevron" aria-hidden="true" />
+              </button>
+            </h3>
+            <div
+              className="faq-a"
+              id={answerId}
+              role="region"
+              aria-labelledby={questionId}
+              hidden={!open}
+            >
+              <p>{item.content}</p>
+            </div>
+          </div>
         );
       })}
-    </Accordion>
+    </div>
   );
 }

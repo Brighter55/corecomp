@@ -1,0 +1,26 @@
+/* Account page. Ported from docs/design/corecomp-new-design/assets/app.css — ACCOUNT section. */
+.account-wrap { padding: 48px 0 40px; }
+.account-head { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
+.account-head .avatar { width: 56px; height: 56px; font-size: 20px; }
+.account-head-title { font-family: var(--font-display); font-size: 32px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
+.account-head-sub { margin-top: 4px; font-size: 14px; color: var(--fg-2); }
+.account-card { background: #fff; border: 1px solid var(--hairline); border-radius: var(--radius-md); box-shadow: var(--shadow-soft); overflow: hidden; }
+.account-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  padding: 22px 26px; border-bottom: 1px solid var(--hairline);
+}
+.account-row:last-child { border-bottom: none; }
+.account-label { font-size: 19px; font-weight: 500; color: var(--fg); letter-spacing: -0.01em; }
+.account-value { font-size: 15px; color: var(--fg); font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.account-value--muted { color: var(--fg-2); font-weight: 400; }
+.account-guest { padding: 44px 26px; text-align: center; }
+.account-guest-icon { display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; border-radius: 50%; background: var(--surface); color: var(--fg-2); margin-bottom: 14px; }
+.account-guest-icon .od-icon { --od-icon-size: 26px; }
+.account-guest h2 { font-family: var(--font-display); font-size: 26px; font-weight: 500; }
+.account-guest p { margin-top: 6px; color: var(--fg-2); font-size: 14px; max-width: 40ch; margin-inline: auto; }
+.account-guest-actions { display: flex; justify-content: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+
+@media (max-width: 720px) {
+  .account-row { padding: 18px 18px; flex-wrap: wrap; gap: 8px; }
+  .account-value { text-align: left; }
+}

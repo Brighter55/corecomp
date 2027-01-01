@@ -1,10 +1,21 @@
+import { useState } from "react";
 import {
   barScale,
   formatPctLabel,
   formatUnits,
 } from "../analysisView.js";
 import { useMoneyFormatters } from "../StealthContext.jsx";
-import { CardMenu, GridIcon, InfoButton, ListIcon, TimeframeTabs } from "./Common.jsx";
+import { INFO, TUTORIAL } from "../infoCopy.js";
+import {
+  CardFoot,
+  CardMenu,
+  Icon,
+  InfoNote,
+  RangeTabs,
+  TickerLink,
+  TutorialButton,
+  TutorialCallout,
+} from "./Common.jsx";
 
 const RANGES = [
   { value: "1d", label: "1d" },
@@ -18,143 +29,118 @@ const RANGES = [
   { value: "all", label: "all" },
 ];
 
+function axisLabel(value) {
+  return (Math.abs(value - Math.round(value)) < 1e-9 ? String(Math.round(value)) : value.toFixed(1)) + "%";
+}
+
 export default function HoldingsCard({
   holdings,
   range,
   onRange,
   view,
   onView,
-  onInfo,
   onDetails,
   onCsv,
 }) {
   const { formatMoney, formatMoneyWhole } = useMoneyFormatters();
-  const { max, ticks } = barScale(holdings.map((holding) => holding.ret));
+  const [tutorial, setTutorial] = useState(false);
+  const { max } = barScale(holdings.map((holding) => holding.ret));
 
   return (
-    <article className="card" id="holdings" data-card="holdings" aria-labelledby="holdings-title">
-      <div className="card-head">
-        <h2 className="card-title" id="holdings-title">
-          Holdings performance
-          <InfoButton label="About holdings performance" onClick={() => onInfo("holdings")} />
-        </h2>
-        <div className="card-actions">
-          <div className="segmented" role="group" aria-label="Holdings view">
+    <article className="pf-card" id="holdings" data-card="holdings" aria-labelledby="holdings-title">
+      <div className="pf-card-head">
+        <div className="pf-card-title-row">
+          <h2 className="pf-card-title" id="holdings-title">Holdings performance</h2>
+          <InfoNote label="holdings performance" text={INFO.holdings} />
+        </div>
+        <div className="pf-card-actions">
+          <div className="pf-view-toggle" role="group" aria-label="Holdings view">
             <button
               type="button"
-              data-view="list"
               aria-pressed={view === "list"}
-              className={view === "list" ? "is-active" : ""}
               aria-label="List view"
+              title="List view"
               onClick={() => onView("list")}
             >
-              <ListIcon />
+              <Icon name="list" />
             </button>
             <button
               type="button"
-              data-view="grid"
               aria-pressed={view === "grid"}
-              className={view === "grid" ? "is-active" : ""}
               aria-label="Grid view"
+              title="Grid view"
               onClick={() => onView("grid")}
             >
-              <GridIcon />
+              <Icon name="grid" />
             </button>
           </div>
-          <CardMenu label="More holdings options" onDetails={onDetails} onCsv={onCsv} />
+          <CardMenu label="More holdings options" onDetails={onDetails} onCsv={onCsv} detailsLabel="Holdings details" />
         </div>
       </div>
 
-      <div className="tabs-row">
-        <TimeframeTabs
+      <div className="pf-controls">
+        <RangeTabs
           options={RANGES}
           value={range}
           onChange={onRange}
           label="Holdings performance period"
         />
+        <div className="pf-bench">
+          <span>Since purchase · average cost</span>
+          <TutorialButton open={tutorial} onToggle={() => setTutorial((value) => !value)} />
+        </div>
       </div>
 
-      <div className="bars-plot" id="holdings-bars" hidden={view !== "list"}>
-        <div className="bars-lines" aria-hidden="true">
-          {ticks.map((tick) => (
-            <span key={tick} style={{ left: `${(tick / max) * 100}%` }} />
-          ))}
-        </div>
-        <div className="bars-rows" role="list">
+      {tutorial ? <TutorialCallout>{TUTORIAL.hold}</TutorialCallout> : null}
+
+      {view === "grid" ? (
+        <div className="holdings-grid" role="list">
           {holdings.map((holding) => {
-            const width = Math.max(0.4, (Math.abs(holding.ret) / max) * 100);
+            const badge = holding.ret > 0 ? "badge-up" : holding.ret < 0 ? "badge-down" : "badge-muted";
             return (
-              <div
-                className="bars-row"
-                role="listitem"
-                key={holding.symbol}
-                aria-label={`${holding.symbol}: ${formatPctLabel(holding.ret)} for the selected period`}
-              >
-                <span className="bars-sym">{holding.symbol}</span>
-                <span className="bar-track">
-                  <span
-                    className={"bar-fill" + (holding.ret < 0 ? " neg" : "")}
-                    style={{ width: `${width}%` }}
-                  />
-                </span>
-                <span className={"bars-val " + (holding.ret >= 0 ? "gain" : "loss")}>
-                  {formatPctLabel(holding.ret)}
-                </span>
+              <div className="holding-card" role="listitem" key={holding.symbol}>
+                <div className="holding-card-top">
+                  <TickerLink symbol={holding.symbol} className="holding-card-sym holding-sym" />
+                  <span className={"badge " + badge}>{formatPctLabel(holding.ret)}</span>
+                </div>
+                <div className="holding-card-val">{formatMoneyWhole(holding.market_value)}</div>
+                <div className="holding-card-sub">
+                  {formatUnits(holding.units)} units · {holding.weight.toFixed(1)}% of portfolio
+                </div>
+                {holding.average_cost != null ? (
+                  <div className="holding-card-sub">{formatMoney(holding.average_cost)} avg cost</div>
+                ) : null}
               </div>
             );
           })}
         </div>
-        <div className="bars-axis" aria-hidden="true">
-          <span />
-          <div className="axis-scale">
-            {ticks.map((tick) => <span key={tick}>{tick}%</span>)}
-          </div>
-          <span />
-        </div>
-      </div>
-
-      <div className="holdings-grid" id="holdings-grid" role="list" hidden={view !== "grid"}>
-        {holdings.map((holding) => {
-          const width = Math.max(0.5, (Math.abs(holding.ret) / max) * 100);
-          return (
-            <article className="h-tile" role="listitem" key={holding.symbol}>
-              <div className="h-tile-head">
-                <div>
-                  <p className="h-sym">{holding.symbol}</p>
+      ) : (
+        <>
+          {holdings.map((holding) => {
+            const width = Math.max(0, Math.min(100, (Math.abs(holding.ret) / max) * 100));
+            const cls = holding.ret > 0 ? "positive" : holding.ret < 0 ? "negative" : "";
+            return (
+              <div className="holding-row" key={holding.symbol}>
+                <TickerLink symbol={holding.symbol} />
+                <div className="holding-track">
+                  <div
+                    className={"holding-fill" + (holding.ret < 0 ? " is-down" : "")}
+                    style={{ width: width.toFixed(1) + "%" }}
+                  />
                 </div>
-                <p className={"h-ret " + (holding.ret >= 0 ? "gain" : "loss")}>
-                  {formatPctLabel(holding.ret)}
-                </p>
+                <span className={"holding-val " + cls}>{formatPctLabel(holding.ret)}</span>
               </div>
-              <div className="h-track">
-                <span
-                  className={holding.ret < 0 ? "neg" : ""}
-                  style={{ width: `${width}%` }}
-                />
-              </div>
-              <div className="h-meta">
-                <span>{formatMoneyWhole(holding.market_value)}</span>
-                <span>{holding.weight.toFixed(1)}% of portfolio</span>
-                <span>{formatUnits(holding.units)} units</span>
-                <span>
-                  {holding.average_cost == null ? "—" : formatMoney(holding.average_cost)} avg cost
-                </span>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+            );
+          })}
+          <div className="holding-axis" aria-hidden="true">
+            <span>0%</span>
+            <span>{axisLabel(max / 2)}</span>
+            <span>{axisLabel(max)}</span>
+          </div>
+        </>
+      )}
 
-      <div className="card-foot">
-        <button className="foot-btn" type="button" onClick={onDetails}>
-          <svg className="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="16" rx="2" />
-            <path d="M3 9h18M9 9v11" />
-          </svg>
-          View details
-          <span className="arrow" aria-hidden="true">→</span>
-        </button>
-      </div>
+      <CardFoot onDetails={onDetails} />
     </article>
   );
 }

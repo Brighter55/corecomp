@@ -1,5 +1,5 @@
+import { Link } from "react-router-dom";
 import TickerBadge from "../../shared/TickerBadge.jsx";
-import { cn } from "../../lib/utils.ts";
 
 // The feed carries no ranking, so the estimate is the only extra field and it
 // rides in the native tooltip rather than a card of its own.
@@ -14,26 +14,23 @@ function tileTooltip(tile) {
         parts.push(`Est. EPS ${tile.estimate}`);
     }
 
-    return parts.length > 0 ? parts.join(" · ") : undefined;
+    return parts.length > 0 ? parts.join(" \u00b7 ") : undefined;
 }
 
-function EarningsTile({ tile, size = 80 }) {
+function EarningsTile({ tile, variant = "weekly" }) {
+    const monthly = variant === "monthly";
+
     return (
-        <div
+        <Link
+            to={`/overview/${encodeURIComponent(tile.symbol)}`}
             data-testid="earnings-tile"
             title={tileTooltip(tile)}
-            className="flex min-w-0 flex-col items-center gap-1"
+            aria-label={`${tile.symbol}${tile.name ? `, ${tile.name}` : ""}. Open symbol report.`}
+            className={monthly ? "month-earn" : "earn-tile"}
         >
-            <TickerBadge symbol={tile.symbol} size={size} />
-            <span
-                className={cn(
-                    "w-full truncate text-center font-semibold uppercase text-[var(--text-main)]",
-                    size >= 40 ? "text-xs" : "text-[9px]",
-                )}
-            >
-                {tile.symbol}
-            </span>
-        </div>
+            <TickerBadge symbol={tile.symbol} size={monthly ? 36 : 40} />
+            <span className={monthly ? "month-earn-sym" : "earn-tile-sym"}>{tile.symbol}</span>
+        </Link>
     );
 }
 

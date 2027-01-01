@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
-import ProductHeader from "../headers/product-header/ProductHeader.jsx";
+import AppHeader from "../design/AppHeader.jsx";
+import AppFooter from "../design/AppFooter.jsx";
 import {
   buildCashflows,
   formatPctLabel,
+  formatPercent,
   formatRangeDate,
   holdingsFor,
   irr,
@@ -28,6 +31,7 @@ import {
   saveTransaction,
 } from "./portfolioApi.js";
 import AddMenu from "./components/AddMenu.jsx";
+import { Icon, TickerLink, Tri } from "./components/Common.jsx";
 import DynamicsCard from "./components/DynamicsCard.jsx";
 import DetailDrawer from "./components/DetailDrawer.jsx";
 import {
@@ -35,7 +39,6 @@ import {
   BenchmarkDialog,
   CustomRangeDialog,
   ImportDialog,
-  InfoDialog,
   ShareDialog,
   SplitDialog,
 } from "./components/Dialogs.jsx";
@@ -52,33 +55,6 @@ const BENCHMARKS = [
   { symbol: "QQQ", label: "Nasdaq 100 (QQQ)", description: "Large-cap growth and technology" },
   { symbol: "VTI", label: "Total market (VTI)", description: "US total stock market" },
 ];
-
-const INFO = {
-  value:
-    "Tracks the market value of your holdings against the selected benchmark. The dashed line is net cash invested, including contributions over time. Hover or tap the chart to inspect a date.",
-  profit:
-    "Total gain measured against net contributions. The percentage is the simple return on the cost basis of the holdings you still own, and the daily line compares the latest close with the prior session.",
-  irr:
-    "Internal rate of return, a money-weighted annualized return that accounts for the timing of contributions and withdrawals. The secondary figure is the return on current holdings only.",
-  passive:
-    "Estimated dividend income from your current holdings over the next twelve months, shown as a yield on current portfolio value. Growth compares the trailing year with the year before it.",
-  perf:
-    "Shows the gain or loss in dollars from the start of the selected range. The zero line separates gains from losses.",
-  dyn:
-    "Monthly total returns. Green bars are positive months and red bars are negative months. Compare overlays the benchmark month by month.",
-  holdings:
-    "Total return for each holding over the selected period, sorted from best to worst. Switch to the grid view for value and portfolio weight.",
-};
-
-const INFO_TITLES = {
-  value: "Portfolio value",
-  profit: "Total profit",
-  irr: "IRR",
-  passive: "Passive income",
-  perf: "Portfolio performance",
-  dyn: "Monthly returns",
-  holdings: "Holdings performance",
-};
 
 function downloadCsv(name, rows) {
   if (!rows.length) return;
@@ -126,7 +102,6 @@ export default function PortfolioPage({ sharedToken = null } = {}) {
   const [splitOpen, setSplitOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const [infoKey, setInfoKey] = useState(null);
   const [drawer, setDrawer] = useState(null);
   const [saveError, setSaveError] = useState("");
   const [splitError, setSplitError] = useState("");
@@ -261,9 +236,9 @@ export default function PortfolioPage({ sharedToken = null } = {}) {
         subtitle: `${visibleValue.length} sessions`,
         columns: [
           { key: "date", label: "Date" },
-          { key: "value", label: "Portfolio", render: (row) => money.formatMoney(row.value), csv: (row) => row.value },
-          { key: "benchmarkValue", label: "Benchmark", render: (row) => money.formatMoney(row.benchmarkValue), csv: (row) => row.benchmarkValue },
-          { key: "invested", label: "Invested", render: (row) => money.formatMoney(row.invested), csv: (row) => row.invested },
+          { key: "value", label: "Portfolio", num: true, render: (row) => money.formatMoney(row.value), csv: (row) => row.value },
+          { key: "benchmarkValue", label: "Benchmark", num: true, render: (row) => money.formatMoney(row.benchmarkValue), csv: (row) => row.benchmarkValue },
+          { key: "invested", label: "Invested", num: true, render: (row) => money.formatMoney(row.invested), csv: (row) => row.invested },
         ],
         rows: visibleValue,
         csv: visibleValue.map((row) => ({
@@ -278,11 +253,13 @@ export default function PortfolioPage({ sharedToken = null } = {}) {
       return {
         title: "Portfolio performance",
         kicker: "Chart details",
-        subtitle: formatRangeDate(visiblePerf[0]?.date) + " – " + formatRangeDate(visiblePerf[visiblePerf.length - 1]?.date),
+        subtitle: visiblePerf.length
+          ? formatRangeDate(visiblePerf[0]?.date) + " – " + formatRangeDate(visiblePerf[visiblePerf.length - 1]?.date)
+          : "",
         columns: [
           { key: "date", label: "Date" },
-          { key: "profit", label: "Portfolio", render: (row) => money.formatMoney(row.value + row.dividends - row.invested), csv: (row) => row.value + row.dividends - row.invested },
-          { key: "benchmarkProfit", label: "Benchmark", render: (row) => money.formatMoney(row.benchmarkValue + row.benchmarkDividends - row.invested), csv: (row) => row.benchmarkValue + row.benchmarkDividends - row.invested },
+          { key: "profit", label: "Portfolio", num: true, render: (row) => money.formatMoney(row.value + row.dividends - row.invested), csv: (row) => row.value + row.dividends - row.invested },
+          { key: "benchmarkProfit", label: "Benchmark", num: true, render: (row) => money.formatMoney(row.benchmarkValue + row.benchmarkDividends - row.invested), csv: (row) => row.benchmarkValue + row.benchmarkDividends - row.invested },
         ],
         rows: visiblePerf,
         csv: visiblePerf.map((row) => ({
@@ -299,8 +276,8 @@ export default function PortfolioPage({ sharedToken = null } = {}) {
         subtitle: `${months.length} months`,
         columns: [
           { key: "label", label: "Month" },
-          { key: "pct", label: "Portfolio", render: (row) => formatPctLabel(row.pct) },
-          { key: "benchmarkPct", label: "Benchmark", render: (row) => formatPctLabel(row.benchmarkPct) },
+          { key: "pct", label: "Portfolio", num: true, render: (row) => formatPctLabel(row.pct) },
+          { key: "benchmarkPct", label: "Benchmark", num: true, render: (row) => formatPctLabel(row.benchmarkPct) },
         ],
         rows: months,
         csv: months.map((row) => ({
@@ -315,11 +292,11 @@ export default function PortfolioPage({ sharedToken = null } = {}) {
       kicker: "Holdings",
       subtitle: `${holdings.length} positions`,
       columns: [
-        { key: "symbol", label: "Symbol", strong: true },
-        { key: "market_value", label: "Value", render: (row) => money.formatMoney(row.market_value) },
-        { key: "weight", label: "Weight", render: (row) => row.weight.toFixed(1) + "%" },
-        { key: "units", label: "Units", render: (row) => row.units },
-        { key: "ret", label: "Return", render: (row) => formatPctLabel(row.ret) },
+        { key: "symbol", label: "Symbol" },
+        { key: "market_value", label: "Value", num: true, render: (row) => money.formatMoney(row.market_value) },
+        { key: "weight", label: "Weight", num: true, render: (row) => row.weight.toFixed(1) + "%" },
+        { key: "units", label: "Units", num: true, render: (row) => row.units },
+        { key: "ret", label: "Return", num: true, render: (row) => formatPctLabel(row.ret) },
       ],
       rows: holdings,
       csv: holdings.map((row) => ({
@@ -380,232 +357,256 @@ export default function PortfolioPage({ sharedToken = null } = {}) {
   }
 
   const stealthLabel = stealth ? "Show money amounts" : "Hide money amounts";
+  const flatToday = Math.abs(todayChange) < 0.005;
 
   return (
     <StealthContext.Provider value={stealth}>
-    <div className={"portfolio-page" + (stealth ? " is-stealth" : "")}>
-      <ProductHeader />
+      <AppHeader />
       <main id="main">
-        <div className="shell">
-          <section className="page-head" id="overview" aria-labelledby="page-title">
-            <div className="head-main">
+        <section className="masthead pf-hero" aria-labelledby="page-title">
+          <div className="app-container">
+            <div className="pf-hero-row">
               <div>
-                <p className="eyebrow">{shared ? "Shared portfolio" : "Portfolio analysis"}</p>
-                <h1 id="page-title">Portfolio</h1>
+                <span className="eyebrow eyebrow--dark">
+                  {shared ? "Shared portfolio" : "Portfolio analysis"}
+                </span>
+                <h1 className="pf-title" id="page-title">Portfolio</h1>
               </div>
-              <div className="head-value">
-                <p className="head-label">Total value</p>
-                <p className="head-total">
-                  {!shared ? (
-                    <button
-                      className="stealth-toggle"
-                      type="button"
-                      aria-pressed={stealth}
-                      aria-label={stealthLabel}
-                      title={stealthLabel}
-                      onClick={toggleStealth}
-                    >
-                      <svg className="od-icon stealth-icon-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
-                        <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
-                        <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
-                        <path d="m2 2 20 20" />
-                      </svg>
-                      <svg className="od-icon stealth-icon-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                    </button>
-                  ) : null}
-                  <span className="head-total-amount">{money.formatMoney(summary.value || 0)}</span>
-                </p>
-                <p className={"head-change " + (todayChange >= 0 ? "gain" : "loss")}>
-                  {todayChange >= 0 ? "▲" : "▼"}
-                  <span>
-                    {money.formatMoney(Math.abs(todayChange))} ({Math.abs(todayPct).toFixed(2)}%) today
-                  </span>
-                </p>
+              <div className="pf-hero-right">
+                <div className="pf-hero-total">
+                  <div className="pf-total-label">Total value</div>
+                  <div className="pf-total-row">
+                    {!shared ? (
+                      <button
+                        className="pf-eye icon-btn"
+                        type="button"
+                        aria-pressed={stealth}
+                        aria-label={stealthLabel}
+                        title={stealthLabel}
+                        onClick={toggleStealth}
+                      >
+                        <Icon name={stealth ? "eye" : "eyeOff"} />
+                      </button>
+                    ) : null}
+                    <span className="pf-total">{money.formatMoney(summary.value || 0)}</span>
+                    <span className={"pf-total-delta" + (todayChange < 0 ? " is-down" : "")}>
+                      {flatToday ? null : <Tri up={todayChange > 0} />}
+                      <span>
+                        {money.formatMoney(Math.abs(todayChange))} ({formatPercent(Math.abs(todayPct), 2)}) today
+                      </span>
+                    </span>
+                  </div>
+                </div>
+                {!shared ? (
+                  <>
+                    <AddMenu
+                      onSelect={(action) => {
+                        if (action === "split") setSplitOpen(true);
+                        else if (action === "import") setImportOpen(true);
+                        else {
+                          setAddKind(action === "dividend" ? "DIVIDEND" : "BUY");
+                          setAddOpen(true);
+                        }
+                      }}
+                    />
+                    <ShareMenu onShare={() => setShareOpen(true)} />
+                  </>
+                ) : null}
               </div>
             </div>
-            {!shared ? (
-              <div className="head-actions">
-                <AddMenu
-                  onSelect={(action) => {
-                    if (action === "split") setSplitOpen(true);
-                    else if (action === "import") setImportOpen(true);
-                    else {
-                      setAddKind(action === "dividend" ? "DIVIDEND" : "BUY");
-                      setAddOpen(true);
-                    }
-                  }}
-                />
-                <ShareMenu onShare={() => setShareOpen(true)} />
+          </div>
+        </section>
+
+        <div className="pf-body">
+          <div className="app-container">
+            {shared ? (
+              <div className="shared-banner">
+                <div>
+                  <div className="shared-banner-title">
+                    {stealth ? "Shared portfolio · money amounts hidden" : "Shared portfolio · read-only"}
+                  </div>
+                  <div className="shared-banner-sub">
+                    {stealth
+                      ? "The owner turned on privacy for this link. Charts and percentages stay visible; dollar amounts are masked."
+                      : "You are viewing a read-only copy. The owner's transactions and settings can't be changed from here."}
+                  </div>
+                </div>
+                <Link className="btn btn-secondary btn-sm" to="/portfolio">
+                  Open your portfolio
+                </Link>
               </div>
             ) : null}
-          </section>
 
-          {status === "loading" ? (
-            <div className="insight">
-              <p>{shared ? "Loading portfolio…" : "Loading your portfolio…"}</p>
-            </div>
-          ) : null}
+            {status === "loading" ? (
+              <div className="pf-card">
+                <p className="pf-empty">
+                  {shared ? "Loading portfolio…" : "Loading your portfolio…"}
+                </p>
+              </div>
+            ) : null}
 
-          {status === "error" ? (
-            <div className="insight"><p>{error}</p></div>
-          ) : null}
+            {status === "error" ? (
+              <div className="pf-card">
+                <p className="pf-empty" role="alert">{error}</p>
+              </div>
+            ) : null}
 
-          {status === "ready" ? (
-            <>
-              <KpiRow kpis={kpis} onInfo={setInfoKey} />
+            {status === "ready" ? (
+              <>
+                <KpiRow kpis={kpis} />
 
-              {positions.length === 0 ? (
-                <article className="card">
-                  <div className="card-head">
-                    <h2 className="card-title">{shared ? "No holdings" : "No holdings yet"}</h2>
-                  </div>
-                  {shared ? (
-                    <p style={{ marginTop: 12, fontSize: 13.5, color: "var(--ink-soft)" }}>
-                      This portfolio has no holdings yet.
-                    </p>
+                <div className="pf-stack">
+                  {positions.length === 0 ? (
+                    <article className="pf-card">
+                      <div className="pf-card-head">
+                        <div className="pf-card-title-row">
+                          <h2 className="pf-card-title">
+                            {shared ? "No holdings" : "No holdings yet"}
+                          </h2>
+                        </div>
+                      </div>
+                      {shared ? (
+                        <p className="pf-empty">This portfolio has no holdings yet.</p>
+                      ) : (
+                        <>
+                          <p className="pf-empty">
+                            Add your first trade to see portfolio value, profit, monthly returns
+                            and holdings performance. Record the exact shares and price you paid,
+                            or import a spreadsheet from your broker.
+                          </p>
+                          <div className="pf-foot">
+                            <button
+                              className="card-link"
+                              type="button"
+                              onClick={() => {
+                                setAddKind("BUY");
+                                setAddOpen(true);
+                              }}
+                            >
+                              <span>
+                                Add transaction <span aria-hidden="true">→</span>
+                              </span>
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </article>
                   ) : (
                     <>
-                      <p style={{ marginTop: 12, fontSize: 13.5, color: "var(--ink-soft)" }}>
-                        Add your first trade to see portfolio value, profit, monthly returns
-                        and holdings performance. Record the exact shares and price you paid,
-                        or import a spreadsheet from your broker.
-                      </p>
-                      <div className="card-foot">
-                        <button className="foot-btn" type="button" onClick={() => setAddOpen(true)}>
-                          Add transaction <span className="arrow" aria-hidden="true">→</span>
-                        </button>
-                      </div>
+                      <ValueCard
+                        points={visibleValue}
+                        range={valueRange}
+                        onRange={setValueRange}
+                        onCustom={() => setCustomOpen(true)}
+                        benchmarkLabel={benchmarkLabel}
+                        insight={insight}
+                        onDetails={() => setDrawer("value")}
+                        onCsv={shared && stealth ? undefined : () => downloadCsv("portfolio-value.csv", drawerCsv("value"))}
+                        onSelectBenchmark={() => setBenchOpen(true)}
+                      />
+
+                      <PerformanceCard
+                        points={visiblePerf}
+                        range={perfRange}
+                        onRange={setPerfRange}
+                        costBasis={summary.cost_basis}
+                        benchmarkLabel={benchmarkLabel}
+                        compare={compare}
+                        onCompare={() => setCompare((value) => !value)}
+                        onDetails={() => setDrawer("perf")}
+                        onCsv={shared && stealth ? undefined : () => downloadCsv("portfolio-performance.csv", drawerCsv("perf"))}
+                        onSelectBenchmark={() => setBenchOpen(true)}
+                      />
+
+                      <DynamicsCard
+                        months={months}
+                        range={dynRange}
+                        ranges={dynRanges}
+                        onRange={setDynRange}
+                        benchmarkLabel={benchmarkLabel}
+                        compare={compare}
+                        onDetails={() => setDrawer("dyn")}
+                        onCsv={shared && stealth ? undefined : () => downloadCsv("portfolio-monthly-returns.csv", drawerCsv("dyn"))}
+                      />
+
+                      <HoldingsCard
+                        holdings={holdings}
+                        range={holdingsRange}
+                        onRange={setHoldingsRange}
+                        view={view}
+                        onView={setView}
+                        onDetails={() => setDrawer("holdings")}
+                        onCsv={shared && stealth ? undefined : () => downloadCsv("portfolio-holdings.csv", drawerCsv("holdings"))}
+                      />
                     </>
                   )}
-                </article>
-              ) : (
-                <>
-                  <ValueCard
-                    points={visibleValue}
-                    range={valueRange}
-                    onRange={setValueRange}
-                    onCustom={() => setCustomOpen(true)}
-                    custom={custom}
-                    benchmarkLabel={benchmarkLabel}
-                    insight={insight}
-                    onInfo={setInfoKey}
-                    onDetails={() => setDrawer("value")}
-                    onCsv={shared && stealth ? undefined : () => downloadCsv("portfolio-value.csv", drawerCsv("value"))}
-                    onSelectBenchmark={() => setBenchOpen(true)}
-                    onTutorial={() => setInfoKey("value")}
-                  />
 
-                  <PerformanceCard
-                    points={visiblePerf}
-                    range={perfRange}
-                    onRange={setPerfRange}
-                    costBasis={summary.cost_basis}
-                    benchmarkLabel={benchmarkLabel}
-                    compare={compare}
-                    onCompare={() => setCompare((value) => !value)}
-                    onInfo={setInfoKey}
-                    onDetails={() => setDrawer("perf")}
-                    onCsv={shared && stealth ? undefined : () => downloadCsv("portfolio-performance.csv", drawerCsv("perf"))}
-                    onSelectBenchmark={() => setBenchOpen(true)}
-                  />
-
-                  <DynamicsCard
-                    months={months}
-                    range={dynRange}
-                    ranges={dynRanges}
-                    onRange={setDynRange}
-                    benchmarkLabel={benchmarkLabel}
-                    compare={compare}
-                    onInfo={setInfoKey}
-                    onDetails={() => setDrawer("dyn")}
-                    onCsv={shared && stealth ? undefined : () => downloadCsv("portfolio-monthly-returns.csv", drawerCsv("dyn"))}
-                  />
-
-                  <HoldingsCard
-                    holdings={holdings}
-                    range={holdingsRange}
-                    onRange={setHoldingsRange}
-                    view={view}
-                    onView={setView}
-                    onInfo={setInfoKey}
-                    onDetails={() => setDrawer("holdings")}
-                    onCsv={shared && stealth ? undefined : () => downloadCsv("portfolio-holdings.csv", drawerCsv("holdings"))}
-                  />
-                </>
-              )}
-
-              <article className="card" aria-label="Transactions">
-                <div className="card-head">
-                  <h2 className="card-title">Transactions</h2>
-                </div>
-                <div className="drawer-body" style={{ maxHeight: 360 }}>
-                  {ledger.length === 0 && splits.length === 0 ? (
-                    <p style={{ padding: "12px 0", fontSize: 13, color: "var(--muted)" }}>
-                      No trades recorded yet.
+                  <article className="pf-card pf-tx-card" aria-label="Transactions">
+                    <div className="pf-card-head">
+                      <div className="pf-card-title-row">
+                        <h2 className="pf-card-title">Transactions</h2>
+                      </div>
+                    </div>
+                    {ledger.length === 0 && splits.length === 0 ? (
+                      <div className="pf-empty">No trades recorded yet.</div>
+                    ) : (
+                      <div className="table-wrap pf-tx-wrap">
+                        <table className="data-table">
+                          <thead>
+                            <tr>
+                              <th>Date</th>
+                              <th>Symbol</th>
+                              <th>Type</th>
+                              <th>Amount</th>
+                              {!shared ? <th><span className="sr-only">Actions</span></th> : null}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {ledger.map((tx) => (
+                              <tr key={tx.id}>
+                                <td>{tx.trade_date}</td>
+                                <td><TickerLink symbol={tx.symbol} /></td>
+                                <td><span className="tx-type">{tx.kind}</span></td>
+                                <td>{money.formatMoney(tx.amount)}</td>
+                                {!shared ? (
+                                  <td style={{ textAlign: "right" }}>
+                                    <button className="tx-remove" type="button" onClick={() => handleDelete(tx.id)}>
+                                      Remove
+                                    </button>
+                                  </td>
+                                ) : null}
+                              </tr>
+                            ))}
+                            {splits.map((split) => (
+                              <tr key={`split-${split.id}`}>
+                                <td>{split.effective_date}</td>
+                                <td><TickerLink symbol={split.symbol} /></td>
+                                <td><span className="tx-type">SPLIT</span></td>
+                                <td>{split.numerator}:{split.denominator}</td>
+                                {!shared ? (
+                                  <td style={{ textAlign: "right" }}>
+                                    <button className="tx-remove" type="button" onClick={() => handleDeleteSplit(split.id)}>
+                                      Remove
+                                    </button>
+                                  </td>
+                                ) : null}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                    <p className="share-note">
+                      Buy and sell amounts are derived from shares × price; dividends record the cash amount.
                     </p>
-                  ) : (
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Date</th>
-                          <th>Symbol</th>
-                          <th>Type</th>
-                          <th>Amount</th>
-                          {!shared ? <th> </th> : null}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {ledger.map((tx) => (
-                          <tr key={tx.id}>
-                            <td>{tx.trade_date}</td>
-                            <td className="cell-strong">{tx.symbol}</td>
-                            <td>{tx.kind}</td>
-                            <td>{money.formatMoney(tx.amount)}</td>
-                            {!shared ? (
-                              <td style={{ textAlign: "right" }}>
-                                <button
-                                  className="link-btn"
-                                  type="button"
-                                  onClick={() => handleDelete(tx.id)}
-                                >
-                                  Remove
-                                </button>
-                              </td>
-                            ) : null}
-                          </tr>
-                        ))}
-                        {splits.map((split) => (
-                          <tr key={`split-${split.id}`}>
-                            <td>{split.effective_date}</td>
-                            <td className="cell-strong">{split.symbol}</td>
-                            <td>SPLIT</td>
-                            <td>{split.numerator}:{split.denominator}</td>
-                            {!shared ? (
-                              <td style={{ textAlign: "right" }}>
-                                <button
-                                  className="link-btn"
-                                  type="button"
-                                  onClick={() => handleDeleteSplit(split.id)}
-                                >
-                                  Remove
-                                </button>
-                              </td>
-                            ) : null}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
+                  </article>
                 </div>
-              </article>
-            </>
-          ) : null}
+              </>
+            ) : null}
+          </div>
         </div>
       </main>
+      <AppFooter />
 
       <BenchmarkDialog
         open={benchOpen}
@@ -627,13 +628,6 @@ export default function PortfolioPage({ sharedToken = null } = {}) {
           setCustomOpen(false);
         }}
         onClose={() => setCustomOpen(false)}
-      />
-
-      <InfoDialog
-        open={Boolean(infoKey)}
-        title={INFO_TITLES[infoKey] || ""}
-        body={INFO[infoKey] || ""}
-        onClose={() => setInfoKey(null)}
       />
 
       {!shared ? (
@@ -690,7 +684,6 @@ export default function PortfolioPage({ sharedToken = null } = {}) {
         }
         onClose={() => setDrawer(null)}
       />
-    </div>
     </StealthContext.Provider>
   );
 

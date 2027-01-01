@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
-import ProductHeader from "../headers/product-header/ProductHeader.jsx";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ChevronDown, ChevronLeft } from "lucide-react";
+import AppHeader from "../design/AppHeader.jsx";
+import AppFooter from "../design/AppFooter.jsx";
+import { Button, Monogram } from "../design/primitives.jsx";
+import { SegmentedControl } from "../design/primitives.jsx";
+import { cx } from "../design/utils.js";
 import { authenticatedClientWithRetry } from "../helpers/api.js";
 import { formatToUnits, hasStatementContent } from "../helpers/GraphsHelper.js";
 import { companyLogoUrl } from "../shared/companyLogoUrl.js";
@@ -41,10 +45,22 @@ import {
   TotalAssetsGraph,
   TotalRevenueGraph,
 } from "./index.js";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import "./symbol.css";
+
+function HeroLogo({ symbol, logoUrl }: { symbol: string; logoUrl: string }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (logoUrl && failedUrl !== logoUrl) {
+    return (
+      <img
+        className="sym-logo"
+        src={logoUrl}
+        alt={`${symbol} logo`}
+        onError={() => setFailedUrl(logoUrl)}
+      />
+    );
+  }
+  return <Monogram symbol={symbol} size="lg" />;
+}
 
 type Period = "annually" | "quarterly";
 type ReportValue = string | number | null | undefined;
@@ -71,10 +87,6 @@ type InfoState = Record<string, string | number | null | undefined> | null;
 type ValueFormat = "plain" | "currency" | "count";
 type InfoRow = { label: string; value: ReportValue; format?: ValueFormat };
 type InfoSection = { title: string; rows: InfoRow[] };
-
-function GraphGrid({ children }: { children: ReactNode }) {
-  return <div className="grid gap-4 lg:grid-cols-2">{children}</div>;
-}
 
 function isMissing(value: string | number | null | undefined) {
   return (
@@ -508,234 +520,301 @@ function SymbolOverviewPage() {
     hasStatementContent(balanceSheetStatement, period, "CurrentRatio") ||
     hasStatementContent(balanceSheetStatement, period, "DebtEquityRatio");
 
+
+type ReportSection = {
+  id: string;
+  title: string;
+  short: string;
+  hasGraphs: boolean;
+  charts: number;
+  body: ReactNode;
+};
+
+  const [openSections, setOpenSections] = useState<Set<string>>(() => new Set(["income"]));
+
+  const reportDefs: ReportSection[] = [
+    {
+      id: "pricing",
+      title: "Pricing",
+      short: "Pricing",
+      hasGraphs: pricingHasGraphs,
+      charts: 2,
+      body: (
+        <>
+          <PricingGraph statement={pricingStatement} period={period} />
+          <MarketCapGraph statement={marketCapStatement} period={period} />
+        </>
+      ),
+    },
+    {
+      id: "earnings",
+      title: "Earnings History",
+      short: "Earnings",
+      hasGraphs: earningsHasGraphs,
+      charts: 1,
+      body: <EPSGraph statement={earningsStatement} period={period} />,
+    },
+    {
+      id: "income",
+      title: "Income Statement",
+      short: "Income",
+      hasGraphs: incomeHasGraphs,
+      charts: 6,
+      body: (
+        <>
+          <TotalRevenueGraph statement={incomeStatement} period={period} />
+          <NetIncomeGraph statement={incomeStatement} period={period} />
+          <GrossProfitGraph statement={incomeStatement} period={period} />
+          <CostOfRevenueGraph statement={incomeStatement} period={period} />
+          <ResearchAndDevelopmentGraph statement={incomeStatement} period={period} />
+          <EbitdaGraph statement={incomeStatement} period={period} />
+        </>
+      ),
+    },
+    {
+      id: "cash-flow",
+      title: "Cash Flow Statement",
+      short: "Cash Flow",
+      hasGraphs: cashFlowHasGraphs,
+      charts: 10,
+      body: (
+        <>
+          <OperatingCashflowGraph statement={cashFlowStatement} period={period} />
+          <CapitalExpendituresGraph statement={cashFlowStatement} period={period} />
+          <FreeCashflowGraph statement={cashFlowStatement} period={period} />
+          <CashflowFromInvestmentGraph statement={cashFlowStatement} period={period} />
+          <CashflowFromFinancingGraph statement={cashFlowStatement} period={period} />
+          <CashFlowTrifectaGraph statement={cashFlowStatement} period={period} />
+          <DepreciationAndAmortizationGraph statement={cashFlowStatement} period={period} />
+          <DividendPayoutCommonStockGraph statement={cashFlowStatement} period={period} />
+          <ChangeInInventoryGraph statement={cashFlowStatement} period={period} />
+          <NetIncomeVsOcfGraph statement={cashFlowStatement} period={period} />
+        </>
+      ),
+    },
+    {
+      id: "balance-sheet",
+      title: "Balance Sheet",
+      short: "Balance Sheet",
+      hasGraphs: balanceSheetHasGraphs,
+      charts: 4,
+      body: (
+        <>
+          <TotalAssetsGraph statement={balanceSheetStatement} period={period} />
+          <SharesOutstandingGraph statement={balanceSheetStatement} period={period} />
+          <CashVsDebtGraph statement={balanceSheetStatement} period={period} />
+          <REarningsVsCStockGraph statement={balanceSheetStatement} period={period} />
+        </>
+      ),
+    },
+    {
+      id: "dividends",
+      title: "Dividends",
+      short: "Dividends",
+      hasGraphs: dividendsHasGraphs,
+      charts: 1,
+      body: <DividendsPayoutGraph statement={dividendsStatement} period={period} />,
+    },
+    {
+      id: "profitability-ratios",
+      title: "Profitability Ratios",
+      short: "Profitability",
+      hasGraphs: profitabilityHasGraphs,
+      charts: 3,
+      body: (
+        <>
+          <ROEGraph statement={roeStatement} period={period} />
+          <ReturnOnAssetsGraph statement={roaStatement} period={period} />
+          <ProfitMarginGraph statement={incomeStatement} period={period} />
+        </>
+      ),
+    },
+    {
+      id: "price-ratios",
+      title: "Price Ratios",
+      short: "Price Ratios",
+      hasGraphs: priceRatiosHasGraphs,
+      charts: 4,
+      body: (
+        <>
+          <PERatioGraph statement={peStatement} period={period} />
+          <PBRatioGraph statement={pbStatement} period={period} />
+          <PSRatioGraph statement={psStatement} period={period} />
+          <PFCFRatioGraph statement={pfcfStatement} period={period} />
+        </>
+      ),
+    },
+    {
+      id: "other-ratios",
+      title: "Other Ratios",
+      short: "Other Ratios",
+      hasGraphs: otherRatiosHasGraphs,
+      charts: 2,
+      body: (
+        <>
+          <CurrentRatioGraph statement={balanceSheetStatement} period={period} />
+          <DebtEquityRatioGraph statement={balanceSheetStatement} period={period} />
+        </>
+      ),
+    },
+  ];
+
+  const reportSections = reportDefs.filter((section) => section.hasGraphs);
+  const allOpen = reportSections.length > 0 && reportSections.every((section) => openSections.has(section.id));
+
+  function toggleSection(id: string) {
+    setOpenSections((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function openSection(id: string) {
+    setOpenSections((previous) => {
+      if (previous.has(id)) return previous;
+      const next = new Set(previous);
+      next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAll() {
+    setOpenSections(allOpen ? new Set() : new Set(reportSections.map((section) => section.id)));
+  }
+
+  const displaySymbol = routeSymbol.toUpperCase() || "NO SYMBOL";
+
   return (
-    <div className="min-h-screen pb-10">
-      <ProductHeader />
-      <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
-        
-        <main className="space-y-6 pb-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Button variant="ghost" className="w-fit" onClick={() => navigate("/overview")}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
+    <>
+      <AppHeader />
+      <main id="main" className="app-main">
+        <section className="masthead sym-hero">
+          <div className="app-container">
+            <Link className="sym-back" to="/overview">
+              <ChevronLeft className="od-icon" aria-hidden="true" />
               Back
-            </Button>
-            <div className="flex flex-wrap items-center gap-3">
-              <Badge className="bg-[rgba(218,215,205,0.2)] text-[var(--text-main)]">{routeSymbol || "NO SYMBOL"}</Badge>
+            </Link>
+            <div className="sym-hero-row">
+              <div className="sym-hero-id">
+                <HeroLogo symbol={displaySymbol} logoUrl={logoUrl} />
+                <div style={{ minWidth: 0 }}>
+                  <h1 className="sym-ticker">{displaySymbol}</h1>
+                  <p className="sym-name">{heroData?.name ?? "Loading company name..."}</p>
+                  <p className="sym-exchange">{infoData?.exchange ?? ""}</p>
+                </div>
+              </div>
+              <div className="sym-quote">
+                <span className="sym-price">
+                  {formatValue(heroData?.price)} <small>USD</small>
+                </span>
+              </div>
             </div>
           </div>
+        </section>
 
-          <Card className="border-[var(--line-muted)] bg-[rgba(218,215,205,0.08)] text-[var(--text-main)] backdrop-blur-md">
-            <CardHeader>
-              <CardTitle className="text-3xl">{routeSymbol.toUpperCase() || "NO SYMBOL"}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-8">
-              {logoUrl ? (
-                <img
-                  src={logoUrl}
-                  alt={`${routeSymbol} logo`}
-                  className="h-28 w-28 rounded-full border border-[var(--line-muted)] object-cover sm:h-44 sm:w-44 md:h-52 md:w-52"
-                />
-              ) : null}
-              <div className="space-y-2">
-                <p className="text-lg font-semibold sm:text-3xl">
-                  {routeSymbol.toUpperCase()} | {heroData?.name ?? "Loading company name..."}
-                </p>
-                <p className="text-3xl font-semibold sm:text-5xl">
-                  {formatValue(heroData?.price)}
-                  <span className="ml-2 text-sm uppercase tracking-[0.12em] sm:text-xl">USD</span>
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <section className="space-y-4">
-            <h2 className="text-3xl font-semibold text-[var(--text-main)]">About</h2>
-
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {visibleAboutRows.map((row) => {
-                const value = formatValue(row.value);
-                return (
-                  <div key={row.label} className="rounded-md border border-[var(--line-muted)] bg-[rgba(218,215,205,0.08)] p-3 backdrop-blur-md">
-                    <p className="text-xs uppercase tracking-[0.14em] text-[var(--text-muted)]">{row.label}</p>
-                    <p className="break-words text-sm font-medium text-[var(--text-main)]">{value}</p>
+        <div className="sym-body">
+          <div className="app-container">
+            <div className="sym-block">
+              <h2 className="sym-block-title">About</h2>
+              <p className="sym-block-sub">Who the company is and how it reports.</p>
+              <div className="facts-strip">
+                {visibleAboutRows.map((row) => (
+                  <div key={row.label}>
+                    <span className="fact-label">{row.label}</span>
+                    <span className="fact-value">{formatValue(row.value)}</span>
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
-              {visibleSections.map((section) => (
-                <Card key={section.title} className="border-[var(--line-muted)] bg-[rgba(218,215,205,0.08)] text-[var(--text-main)] backdrop-blur-md">
-                  <CardHeader>
-                    <CardTitle className="text-center text-xl">{section.title}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
+            <div className="sym-block">
+              <h2 className="sym-block-title">Key figures</h2>
+              <p className="sym-block-sub">Valuation, price trend, profitability, growth and dividends at a glance.</p>
+              <div className="facts-grid">
+                {visibleSections.map((section) => (
+                  <div key={section.title} className="fact-card">
+                    <p className="fact-card-title">{section.title}</p>
                     {section.rows.map((row) => (
-                      <div
-                        key={row.label}
-                        className="flex items-start justify-between gap-4 border-b border-[var(--line-muted)] pb-2 text-sm sm:text-base"
-                      >
-                        <p className="text-[var(--text-main)]">{row.label}</p>
-                        <p className="text-right font-medium text-[var(--text-main)]">{formatValue(row.value, row.format)}</p>
+                      <div key={row.label} className="fact-row">
+                        <span className="fact-label">{row.label}</span>
+                        <span className="fact-value">{formatValue(row.value, row.format)}</span>
                       </div>
                     ))}
-                  </CardContent>
-                </Card>
-              ))}
+                  </div>
+                ))}
+              </div>
             </div>
-          </section>
 
-          <div className="flex justify-end">
-            <div className="inline-flex mx-auto rounded-lg border border-[var(--line-muted)] bg-[rgba(218,215,205,0.08)] p-1">
-              <Button
-                type="button"
-                variant={period === "annually" ? "default" : "ghost"}
-                className={period === "annually" ? "bg-[var(--main-dry-sage)] text-[#1f2d24]" : "text-[var(--text-main)]"}
-                onClick={() => setPeriod("annually")}
-              >
-                Annually
-              </Button>
-              <Button
-                type="button"
-                variant={period === "quarterly" ? "default" : "ghost"}
-                className={period === "quarterly" ? "bg-[var(--main-dry-sage)] text-[#1f2d24]" : "text-[var(--text-main)]"}
-                onClick={() => setPeriod("quarterly")}
-              >
-                Quarterly
-              </Button>
-            </div>
+            {reportSections.length > 0 && (
+              <>
+                <div className="sym-toolbar">
+                  <nav className="sym-index" aria-label="Report sections">
+                    {reportSections.map((section) => (
+                      <a key={section.id} href={`#${section.id}`} onClick={() => openSection(section.id)}>
+                        {section.short}
+                      </a>
+                    ))}
+                  </nav>
+                  <div className="sym-toolbar-controls">
+                    <SegmentedControl
+                      label="Reporting period"
+                      value={period}
+                      onChange={(value: string) => setPeriod(value as Period)}
+                      options={[
+                        { value: "annually", label: "Annual" },
+                        { value: "quarterly", label: "Quarterly" },
+                      ]}
+                    />
+                    <Button variant="secondary" size="sm" onClick={toggleAll}>
+                      {allOpen ? "Collapse all" : "Expand all"}
+                    </Button>
+                  </div>
+                </div>
+
+                <div>
+                  {reportSections.map((section) => {
+                    const isOpen = openSections.has(section.id);
+                    return (
+                      <section key={section.id} id={section.id} className={cx("acc", isOpen && "is-open")}>
+                        <div className="acc-head">
+                          <h3 className="acc-title">
+                            {section.title}
+                            <span className="acc-count">
+                              {section.charts} {section.charts === 1 ? "chart" : "charts"}
+                            </span>
+                          </h3>
+                          <button
+                            className="acc-toggle"
+                            type="button"
+                            aria-expanded={isOpen}
+                            aria-controls={`body-${section.id}`}
+                            aria-label={`${isOpen ? "Hide" : "View"} ${section.title}`}
+                            onClick={() => toggleSection(section.id)}
+                          >
+                            <span>{isOpen ? "Hide" : "View"}</span>
+                            <ChevronDown className="od-icon" aria-hidden="true" />
+                          </button>
+                        </div>
+                        {isOpen ? (
+                          <div className="acc-body" id={`body-${section.id}`}>
+                            <StockHeaderProvider symbol={routeSymbol} logoUrl={logoUrl}>
+                              <div className="sym-grid">{section.body}</div>
+                            </StockHeaderProvider>
+                          </div>
+                        ) : null}
+                      </section>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </div>
-
-          <StockHeaderProvider symbol={routeSymbol} logoUrl={logoUrl}>
-            <Accordion type="multiple" defaultValue={["income"]} className="space-y-4">
-            {pricingHasGraphs && (
-            <AccordionItem value="pricing" className="rounded-xl border border-[var(--line-muted)] bg-[rgba(218,215,205,0.08)] px-4">
-              <AccordionTrigger className="text-xl text-[var(--text-main)] hover:no-underline">Pricing</AccordionTrigger>
-              <AccordionContent>
-                <GraphGrid>
-                  <PricingGraph statement={pricingStatement} period={period} />
-                  <MarketCapGraph statement={marketCapStatement} period={period} />
-                </GraphGrid>
-              </AccordionContent>
-            </AccordionItem>
-            )}
-
-            {earningsHasGraphs && (
-            <AccordionItem value="earnings" className="rounded-xl border border-[var(--line-muted)] bg-[rgba(218,215,205,0.08)] px-4">
-              <AccordionTrigger className="text-xl text-[var(--text-main)] hover:no-underline">Earnings History</AccordionTrigger>
-              <AccordionContent>
-                <GraphGrid>
-                  <EPSGraph statement={earningsStatement} period={period} />
-                </GraphGrid>
-              </AccordionContent>
-            </AccordionItem>
-            )}
-
-            {incomeHasGraphs && (
-            <AccordionItem value="income" className="rounded-xl border border-[var(--line-muted)] bg-[rgba(218,215,205,0.08)] px-4">
-              <AccordionTrigger className="text-xl text-[var(--text-main)] hover:no-underline">Income Statement</AccordionTrigger>
-              <AccordionContent>
-                <GraphGrid>
-                  <TotalRevenueGraph statement={incomeStatement} period={period} />
-                  <NetIncomeGraph statement={incomeStatement} period={period} />
-                  <GrossProfitGraph statement={incomeStatement} period={period} />
-                  <CostOfRevenueGraph statement={incomeStatement} period={period} />
-                  <ResearchAndDevelopmentGraph statement={incomeStatement} period={period} />
-                  <EbitdaGraph statement={incomeStatement} period={period} />
-                </GraphGrid>
-              </AccordionContent>
-            </AccordionItem>
-            )}
-
-            {cashFlowHasGraphs && (
-            <AccordionItem value="cash-flow" className="rounded-xl border border-[var(--line-muted)] bg-[rgba(218,215,205,0.08)] px-4">
-              <AccordionTrigger className="text-xl text-[var(--text-main)] hover:no-underline">Cash Flow Statement</AccordionTrigger>
-              <AccordionContent>
-                <GraphGrid>
-                  <OperatingCashflowGraph statement={cashFlowStatement} period={period} />
-                  <CapitalExpendituresGraph statement={cashFlowStatement} period={period} />
-                  <FreeCashflowGraph statement={cashFlowStatement} period={period} />
-                  <CashflowFromInvestmentGraph statement={cashFlowStatement} period={period} />
-                  <CashflowFromFinancingGraph statement={cashFlowStatement} period={period} />
-                  <CashFlowTrifectaGraph statement={cashFlowStatement} period={period} />
-                  <DepreciationAndAmortizationGraph statement={cashFlowStatement} period={period} />
-                  <DividendPayoutCommonStockGraph statement={cashFlowStatement} period={period} />
-                  <ChangeInInventoryGraph statement={cashFlowStatement} period={period} />
-                  <NetIncomeVsOcfGraph statement={cashFlowStatement} period={period} />
-                </GraphGrid>
-              </AccordionContent>
-            </AccordionItem>
-            )}
-
-            {balanceSheetHasGraphs && (
-            <AccordionItem value="balance-sheet" className="rounded-xl border border-[var(--line-muted)] bg-[rgba(218,215,205,0.08)] px-4">
-              <AccordionTrigger className="text-xl text-[var(--text-main)] hover:no-underline">Balance Sheet</AccordionTrigger>
-              <AccordionContent>
-                <GraphGrid>
-                  <TotalAssetsGraph statement={balanceSheetStatement} period={period} />
-                  <SharesOutstandingGraph statement={balanceSheetStatement} period={period} />
-                  <CashVsDebtGraph statement={balanceSheetStatement} period={period} />
-                  <REarningsVsCStockGraph statement={balanceSheetStatement} period={period} />
-                </GraphGrid>
-              </AccordionContent>
-            </AccordionItem>
-            )}
-
-            {dividendsHasGraphs && (
-            <AccordionItem value="dividends" className="rounded-xl border border-[var(--line-muted)] bg-[rgba(218,215,205,0.08)] px-4">
-              <AccordionTrigger className="text-xl text-[var(--text-main)] hover:no-underline">Dividends</AccordionTrigger>
-              <AccordionContent>
-                <GraphGrid>
-                  <DividendsPayoutGraph statement={dividendsStatement} period={period} />
-                </GraphGrid>
-              </AccordionContent>
-            </AccordionItem>
-            )}
-
-            {profitabilityHasGraphs && (
-            <AccordionItem value="profitability-ratios" className="rounded-xl border border-[var(--line-muted)] bg-[rgba(218,215,205,0.08)] px-4">
-              <AccordionTrigger className="text-xl text-[var(--text-main)] hover:no-underline">Profitability Ratios</AccordionTrigger>
-              <AccordionContent>
-                <GraphGrid>
-                  <ROEGraph statement={roeStatement} period={period} />
-                  <ReturnOnAssetsGraph statement={roaStatement} period={period} />
-                  <ProfitMarginGraph statement={incomeStatement} period={period} />
-                </GraphGrid>
-              </AccordionContent>
-            </AccordionItem>
-            )}
-
-            {priceRatiosHasGraphs && (
-            <AccordionItem value="price-ratios" className="rounded-xl border border-[var(--line-muted)] bg-[rgba(218,215,205,0.08)] px-4">
-              <AccordionTrigger className="text-xl text-[var(--text-main)] hover:no-underline">Price Ratios</AccordionTrigger>
-              <AccordionContent>
-                <GraphGrid>
-                  <PERatioGraph statement={peStatement} period={period} />
-                  <PBRatioGraph statement={pbStatement} period={period} />
-                  <PSRatioGraph statement={psStatement} period={period} />
-                  <PFCFRatioGraph statement={pfcfStatement} period={period} />
-                </GraphGrid>
-              </AccordionContent>
-            </AccordionItem>
-            )}
-
-            {otherRatiosHasGraphs && (
-            <AccordionItem value="other-ratios" className="rounded-xl border border-[var(--line-muted)] bg-[rgba(218,215,205,0.08)] px-4">
-              <AccordionTrigger className="text-xl text-[var(--text-main)] hover:no-underline">Other Ratios</AccordionTrigger>
-              <AccordionContent>
-                <GraphGrid>
-                  <CurrentRatioGraph statement={balanceSheetStatement} period={period} />
-                  <DebtEquityRatioGraph statement={balanceSheetStatement} period={period} />
-                </GraphGrid>
-              </AccordionContent>
-            </AccordionItem>
-            )}
-            
-            </Accordion>
-          </StockHeaderProvider>
-        </main>
-      </div>
-    </div>
+        </div>
+      </main>
+      <AppFooter />
+    </>
   );
 }
 

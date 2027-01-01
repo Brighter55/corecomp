@@ -35,10 +35,10 @@ test('toggling 50/200 reuses the response already in hand', async ({ page }) => 
   // would read 2.
   await expect.poll(() => dipPosts.length).toBe(1);
 
-  await page.getByRole('radio', { name: '50 DAY SMA' }).click();
+  await page.getByRole('button', { name: '50 DAY SMA' }).click();
   await expect(page.getByRole('heading', { name: 'Price vs 50d SMA' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: '50 DAY SMA' })).toHaveAttribute(
-    'aria-checked',
+  await expect(page.getByRole('button', { name: '50 DAY SMA' })).toHaveAttribute(
+    'aria-pressed',
     'true',
   );
 
@@ -47,7 +47,7 @@ test('toggling 50/200 reuses the response already in hand', async ({ page }) => 
   expect(dipPosts.length, 'toggling the window refetched /pages/dip').toBe(1);
 
   // And back, for symmetry.
-  await page.getByRole('radio', { name: '200 DAY SMA' }).click();
+  await page.getByRole('button', { name: '200 DAY SMA' }).click();
   await expect(page.getByRole('heading', { name: 'Price vs 200d SMA' })).toBeVisible();
   await page.waitForTimeout(750);
   expect(dipPosts.length).toBe(1);

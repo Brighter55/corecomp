@@ -59,7 +59,7 @@ export default defineConfig([
     files: [
       'src/auth/AuthProvider.jsx',
       'src/overview/StockHeaderContext.jsx',
-      'src/theme/ThemeContext.jsx',
+      'src/design/Toast.jsx',
       'src/overview/components/CapitalExpendituresGraph.jsx',
       'src/overview/components/CostOfRevenueGraph.jsx',
       'src/overview/components/DividendsPayoutGraph.jsx',
@@ -76,7 +76,7 @@ export default defineConfig([
         'error',
         {
           allowConstantExport: true,
-          allowExportNames: ['useAuth', 'useStockHeader', 'useTheme', 'explanation'],
+          allowExportNames: ['useAuth', 'useStockHeader', 'useTheme', 'useToast', 'explanation'],
         },
       ],
     },

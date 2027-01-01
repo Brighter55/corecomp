@@ -8,7 +8,7 @@ import { addDays, mondayOf, monthLabel, monthlyWindow, todayIso, weeklyWindow } 
 
 // The real header pulls in auth, theme and the market search; none of that is
 // what this page is being tested for.
-vi.mock("../headers/product-header/ProductHeader.jsx", () => ({
+vi.mock("../design/AppHeader.jsx", () => ({
     default: () => <div data-testid="product-header" />,
 }));
 
@@ -74,7 +74,7 @@ function day(date, sessions) {
 // Opens the popup and picks an option. userEvent, not fireEvent: the popover
 // is Radix, which opens on real pointer events rather than a synthetic click.
 async function selectFilter(user, label) {
-    await user.click(screen.getByRole("button", { name: "Filter stocks" }));
+    await user.click(screen.getByRole("button", { name: /Filter stocks/ }));
     await user.click(await screen.findByRole("radio", { name: label }));
 }
 
@@ -122,7 +122,7 @@ describe("EarningsPage", () => {
 
         await screen.findByText("TSM");
 
-        expect(screen.getByRole("radio", { name: "Weekly" })).toHaveAttribute("aria-checked", "true");
+        expect(screen.getByRole("button", { name: "Weekly" })).toHaveAttribute("aria-pressed", "true");
 
         // Scoped to the board: the shared footer also carries level-3 headings.
         const board = screen.getByTestId("weekly-board");
@@ -227,7 +227,7 @@ describe("EarningsPage", () => {
         await renderPage();
         await screen.findByText("TSM");
 
-        await user.click(screen.getByRole("radio", { name: "Monthly" }));
+        await user.click(screen.getByRole("button", { name: "Monthly" }));
 
         await waitFor(() => {
             expect(authenticatedClient).toHaveBeenLastCalledWith({
@@ -248,7 +248,7 @@ describe("EarningsPage", () => {
         expect(lastPayload.start).toBe(mondayOf(lastPayload.start));
 
         // And the toolbar names the month the grid covers.
-        expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(monthLabel(todayIso()));
+        expect(screen.getByRole("heading", { level: 2, name: monthLabel(todayIso()) })).toBeInTheDocument();
     });
 
     test("shows an alert when the window cannot be loaded", async () => {
@@ -260,7 +260,7 @@ describe("EarningsPage", () => {
         expect(alert).toHaveTextContent("Earnings data is unavailable right now");
 
         // The toolbar survives the failure, so the visitor can page elsewhere.
-        expect(screen.getByRole("radio", { name: "Weekly" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Weekly" })).toBeInTheDocument();
     });
 
     test("shows an empty state when the window holds no earnings", async () => {
@@ -371,7 +371,7 @@ describe("EarningsPage", () => {
         await renderPage();
         await screen.findByText("BIG0");
 
-        await user.click(screen.getByRole("radio", { name: "Monthly" }));
+        await user.click(screen.getByRole("button", { name: "Monthly" }));
         const start = monthlyWindow(todayIso()).start;
         const cell = () => within(document.body.querySelector(`[data-date="${start}"]`));
 

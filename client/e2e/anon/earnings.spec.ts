@@ -64,9 +64,9 @@ test('renders the calendar, filters client-side, and switches to the monthly gri
   // Filtering narrows what is already in hand; it must not hit the API again.
   expect(requests, 'changing the filter refetched the calendar').toHaveLength(2);
 
-  await page.getByRole('radio', { name: 'Monthly' }).click();
-  await expect(page.getByRole('radio', { name: 'Monthly' })).toHaveAttribute(
-    'aria-checked',
+  await page.getByRole('button', { name: 'Monthly' }).click();
+  await expect(page.getByRole('button', { name: 'Monthly' })).toHaveAttribute(
+    'aria-pressed',
     'true',
   );
   // A month grid is 4 to 6 weeks of five weekday cells each.

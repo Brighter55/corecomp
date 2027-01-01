@@ -1,12 +1,8 @@
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { useState, useMemo } from "react";
-import { X } from "lucide-react";
-import {filterReports, getPercentChange, formatToUnits} from "../../helpers/GraphsHelper.js"
-import GraphCard from "./GraphCard.jsx"
-import Explanation from "../../shared/Explanation.jsx"
-import TimeRanges from "./TimeRanges.jsx"
-import { TrendingUp, TrendingDown } from "lucide-react";
-
+﻿import { TrendingUp, TrendingDown } from "lucide-react";
+import { useMemo, useState } from "react";
+import ReportChartCard, { ReportChartSkeleton } from "./ReportChartCard.jsx";
+import BarChart from "../../design/charts/BarChart.jsx";
+import { filterReports, getPercentChange, formatToUnits } from "../../helpers/GraphsHelper.js";
 
 const explanation = (
     <div className="space-y-3">
@@ -52,105 +48,72 @@ const explanation = (
     </div>
 )
 
-function CashVsDebtGraph({ statement, period }) {
-    const [timeRange, setTimeRange] = useState("all");
-    const [graphClicked, setGraphClicked] = useState(false);
-
-    const reports = useMemo(() => {
-        if (!statement) return [];
-        if (Array.isArray(statement) && statement.length === 0) return [];
-
-        return filterReports(
-            statement[period === "annually" ? "annualReports" : "quarterlyReports"] ?? [],
-            timeRange,
-            "fiscalDateEnding"
-        );
-    }, [statement, timeRange, period]);
-
-    const cashPercentChange = useMemo(() => {
-        if (reports.length === 0) {
-            return NaN;
-        }
-        const cashPercentChange = getPercentChange(reports, "cashAndCashEquivalentsAtCarryingValue");
-        return cashPercentChange;
-    }, [reports]);
-
-    const debtPercentChange = useMemo(() => {
-        if (reports.length === 0) {
-            return NaN;
-        }
-        const debtPercentChange = getPercentChange(reports, "shortLongTermDebtTotal");
-        return debtPercentChange;
-    }, [reports]);
-
-    if (statement === null) {
-        return (
-            <div className="flex-1">
-                <div className="h-80 w-full min-w-[21rem] animate-pulse rounded-[10px] bg-[rgba(163,177,138,0.25)] sm:h-[25rem]" />
-            </div>
-        );
-    }
-    if (Array.isArray(statement) && statement.length === 0) {
-        return null;
-    }
-
-    return (
-        <div className="flex-1">
-            <GraphCard graphClicked={graphClicked}>
-                <div className="flex flex-wrap items-center gap-3 px-2 pt-2 sm:flex-nowrap">
-                    <div className="flex min-w-0 flex-1 items-center justify-center gap-2 text-center">
-                        <h3 className="text-lg font-semibold text-[var(--text-main)]">Cash V Debt</h3>
-                        <Explanation explanation={explanation} />
-                    </div>
-                    <div className="ml-auto flex items-center gap-2">
-                        <p className="text-lg font-semibold text-[#588157]">
-                        {isNaN(cashPercentChange) ? "N/A" : (cashPercentChange >= 0 ? `+${cashPercentChange}%` : `${cashPercentChange}%`)}
-                        </p>
-                        <p className="text-lg font-semibold text-[#bc4749]">
-                        {isNaN(debtPercentChange) ? "N/A" : (debtPercentChange >= 0 ? `+${debtPercentChange}%` : `${debtPercentChange}%`)}
-                        </p>
-                        <TimeRanges timeRange={timeRange} setTimeRange={setTimeRange} />
-                        {graphClicked && (
-                            <button
-                                type="button"
-                                aria-label="Close graph"
-                                onClick={() => setGraphClicked(false)}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-main)] transition-colors hover:bg-[var(--main-brick)]"
-                            >
-                                <X className="h-5 w-5" />
-                            </button>
-                        )}
-                    </div>
-                </div>
-                <div onClick={() => {setGraphClicked(true);}} className="min-h-0 w-full flex-1">
-                    <ResponsiveContainer>
-                        <BarChart
-                            data={reports}
-                            margin={{
-                            top: 5,
-                            right: 30,
-                            left: 20,
-                            bottom: 5,
-                            }}
-                        >
-                            <CartesianGrid  strokeDasharray="" vertical={false} stroke="var(--main-dry-sage)"/>
-                            <XAxis dataKey="fiscalDateEnding" stroke="var(--text-main)" interval="equidistantPreserveStart" tick={{fontSize: 12}} />
-                            <YAxis 
-                                tickFormatter={(value) => formatToUnits(value)}
-                                stroke="var(--text-main)"
-                                domain={[dataMin => dataMin * 0.95, dataMax => dataMax * 1.05]}
-                            />
-                            <Tooltip formatter={(value) => formatToUnits(value)}/>
-                            <Legend />
-                            <Bar name="cash" dataKey="cashAndCashEquivalentsAtCarryingValue" stackId="a" fill="#588157"  activeBar={{ fill: "#A3B18A", stroke: "#DAD7CD", strokeWidth: 2 }}/>
-                            <Bar name="debt" dataKey="shortLongTermDebtTotal" stackId="b" fill="#bc4749" activeBar={{ fill: "#B35C5E", stroke: "#DAD7CD", strokeWidth: 2 }}/>
-                        </BarChart>
-                    </ResponsiveContainer>
-                </div>
-            </GraphCard>
-        </div>
-    )
+function toNumber(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
 }
 
+function CashVsDebtGraph({ statement, period }) {
+  const [timeRange, setTimeRange] = useState("all");
 
-export default CashVsDebtGraph
+  const reports = useMemo(() => {
+    if (!statement) return [];
+    if (Array.isArray(statement) && statement.length === 0) return [];
+    return filterReports(
+      statement[period === "annually" ? "annualReports" : "quarterlyReports"] ?? [],
+      timeRange,
+      "fiscalDateEnding"
+    );
+  }, [statement, timeRange, period]);
+
+  const cashPercentChange = useMemo(
+    () => (reports.length === 0 ? NaN : getPercentChange(reports, "cashAndCashEquivalentsAtCarryingValue")),
+    [reports]
+  );
+  const debtPercentChange = useMemo(
+    () => (reports.length === 0 ? NaN : getPercentChange(reports, "shortLongTermDebtTotal")),
+    [reports]
+  );
+
+  if (statement === null) return <ReportChartSkeleton />;
+  if (Array.isArray(statement) && statement.length === 0) return null;
+  if (!reports.length) return null;
+
+  const categories = reports.map((report) => ({
+    label: String(report.fiscalDateEnding ?? ""),
+    values: {
+      cashAndCashEquivalentsAtCarryingValue: toNumber(report.cashAndCashEquivalentsAtCarryingValue),
+      shortLongTermDebtTotal: toNumber(report.shortLongTermDebtTotal),
+    },
+  }));
+
+  return (
+    <ReportChartCard
+      title="Cash V Debt"
+      explanation={explanation}
+      deltas={[
+        { value: cashPercentChange, name: "Cash" },
+        { value: debtPercentChange, name: "Debt" },
+      ]}
+      frequency={period === "annually" ? "Annual" : "Quarterly"}
+      timeRange={timeRange}
+      onTimeRangeChange={setTimeRange}
+    >
+      <BarChart
+        label="Cash V Debt chart"
+        categories={categories}
+        series={[
+          { key: "cashAndCashEquivalentsAtCarryingValue", label: "Cash", color: "var(--chart-up)" },
+          { key: "shortLongTermDebtTotal", label: "Debt", color: "var(--chart-down)" },
+        ]}
+        format={formatToUnits}
+        axisFormat={formatToUnits}
+        tipTitle={(category) => category.label}
+        width={560}
+        height={200}
+      />
+    </ReportChartCard>
+  );
+}
+
+export default CashVsDebtGraph;
