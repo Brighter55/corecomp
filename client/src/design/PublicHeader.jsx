@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import Brand from "./Brand.jsx";
@@ -14,6 +14,7 @@ const LINKS = [
 
 export default function PublicHeader() {
   const { user, loading } = useAuth();
+  const navigate = useNavigate();
   const signOut = useSignOut();
   const [open, setOpen] = useState(false);
   const toggleRef = useRef(null);
@@ -78,6 +79,13 @@ export default function PublicHeader() {
           <div className="lp-nav-actions">
             {!loading && (user ? (
               <div className="lp-nav-account">
+                <button
+                  className="lp-btn lp-btn-primary lp-btn-sm"
+                  type="button"
+                  onClick={() => navigate("/overview")}
+                >
+                  Go to Dashboard
+                </button>
                 <Link
                   className="lp-account-chip"
                   to="/account"
@@ -132,6 +140,16 @@ export default function PublicHeader() {
                 {user.email ? <span className="lp-account-email">{user.email}</span> : null}
               </span>
             </div>
+            <button
+              className="lp-btn lp-btn-primary lp-btn-lg lp-btn-block"
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                navigate("/overview");
+              }}
+            >
+              Go to Dashboard
+            </button>
             <button className="lp-btn lp-btn-secondary lp-btn-lg lp-btn-block" type="button" onClick={handleSignOut}>
               Sign out
             </button>

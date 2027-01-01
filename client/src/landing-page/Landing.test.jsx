@@ -32,7 +32,7 @@ vi.mock("./components/FAQ.tsx", () => ({
   default: () => <div data-testid="faq" />,
 }));
 
-vi.mock("../design/AppFooter.jsx", () => ({
+vi.mock("./components/LandingFooter.tsx", () => ({
   default: () => <div data-testid="footer" />,
 }));
 
@@ -53,20 +53,20 @@ describe("Landing", () => {
     });
   });
 
-  test("signed out keeps the Try out!, Sign up, and Get Started actions", () => {
+  test("signed out keeps the Try it out!, Sign up, and Get started actions", () => {
     render(<Landing />);
 
     const hero = heroSection();
     expect(hero.queryByText(/go to dashboard/i)).not.toBeInTheDocument();
 
-    fireEvent.click(hero.getByRole("button", { name: "Try out!" }));
+    fireEvent.click(hero.getByRole("button", { name: "Try it out!" }));
     expect(mockNavigate).toHaveBeenNthCalledWith(1, "/overview");
 
     fireEvent.click(hero.getByRole("button", { name: "Sign up" }));
     expect(mockNavigate).toHaveBeenNthCalledWith(2, "/login");
 
     const pricing = pricingSection();
-    fireEvent.click(pricing.getByRole("button", { name: "Get Started" }));
+    fireEvent.click(pricing.getByRole("button", { name: /get started/i }));
     expect(mockNavigate).toHaveBeenNthCalledWith(3, "/login");
   });
 
@@ -79,7 +79,7 @@ describe("Landing", () => {
     render(<Landing />);
 
     const hero = heroSection();
-    expect(hero.queryByText(/try out/i)).not.toBeInTheDocument();
+    expect(hero.queryByText(/try it out/i)).not.toBeInTheDocument();
     expect(hero.queryByText(/sign up/i)).not.toBeInTheDocument();
 
     const dashboardButtons = hero.getAllByRole("button", { name: "Go to Dashboard" });
@@ -114,7 +114,7 @@ describe("Landing", () => {
 
     render(<Landing />);
 
-    expect(screen.queryByText(/try out/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/try it out/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/sign up/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/get started/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/go to dashboard/i)).not.toBeInTheDocument();

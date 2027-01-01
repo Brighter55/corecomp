@@ -14,23 +14,9 @@ vi.mock("react-router-dom", async () => {
   };
 });
 
-// Chart bodies don't need to render under jsdom; the tile headers (title, % change,
-// time-range control) render outside ResponsiveContainer and stay assertable.
-vi.mock("recharts", async () => {
-  const actual = await vi.importActual("recharts");
-  return { ...actual, ResponsiveContainer: () => <div /> };
-});
-
-vi.mock("../../shared/SymbolSearch.jsx", () => ({
-  default: ({ handleSearchSubmit }) => (
-    <input
-      data-testid="symbol-search"
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          handleSearchSubmit(e, "AAPL");
-        }
-      }}
-    />
+vi.mock("../../helpers/api.js", () => ({
+  authenticatedClient: vi.fn(() =>
+    Promise.resolve({ ok: true, json: async () => [] }),
   ),
 }));
 
@@ -52,7 +38,7 @@ describe("DataSection", () => {
     expect(screen.getByRole("tab", { name: /Cash Flow Statements/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Financial Metrics/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Price Data/i })).toBeInTheDocument();
-    expect(screen.getByText("Net Income Performance")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Net Income" })).toBeInTheDocument();
   });
 
   test("renders a real sample chart instead of the placeholder", () => {
@@ -80,7 +66,7 @@ describe("DataSection", () => {
 
     expect(screen.getByRole("tab", { name: /Balance Sheets/i })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /Income Statements/i })).toHaveAttribute("aria-selected", "false");
-    expect(screen.getByRole("heading", { name: /Balance Sheets/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Total Assets" })).toBeInTheDocument();
   });
 
   test("shows a chart appropriate to each category tab", () => {
@@ -110,7 +96,9 @@ describe("DataSection", () => {
       </MemoryRouter>
     );
 
-    fireEvent.keyDown(screen.getByTestId("symbol-search"), { key: "Enter" });
+    const input = screen.getByRole("combobox", { name: /search any ticker/i });
+    fireEvent.change(input, { target: { value: "AAPL" } });
+    fireEvent.submit(input.closest("form"));
 
     expect(mockNavigate).toHaveBeenCalledWith("/overview/AAPL");
   });

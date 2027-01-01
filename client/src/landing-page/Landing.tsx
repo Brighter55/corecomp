@@ -1,113 +1,174 @@
 ﻿import { useNavigate } from "react-router-dom";
 import { Check } from "lucide-react";
 import PublicHeader from "../design/PublicHeader.jsx";
+import { BrandMark } from "../design/Brand.jsx";
 import FAQ from "./components/FAQ.tsx";
 import DataSection from "./components/DataSection.tsx";
-import AppFooter from "../design/AppFooter.jsx";
-import { Button } from "../components/ui/button";
+import LandingFooter from "./components/LandingFooter.tsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
+import "./landing.css";
+
+function CheckIcon({ className }: { className: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4.5 12.5l5 5 10-11" />
+    </svg>
+  );
+}
 
 function Landing() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
 
   return (
-    <main className="pb-10">
-      <section className="overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
-        <PublicHeader />
-        <section id="hero" className="mx-auto flex min-h-[34rem] max-w-6xl items-center justify-center px-4 pb-10 pt-15 md:min-h-[42rem]">
-          <div className="space-y-8 text-center">
-            <h1 className="mx-auto w-full font-display text-4xl font-bold tracking-[-0.03em] md:w-[72%] md:text-6xl">
+    <div className="landing-page" id="top">
+      <PublicHeader />
+      <main id="main">
+        <section id="hero" className="hero" aria-labelledby="hero-title">
+          <div className="container hero-inner">
+            <p className="hero-kicker">
+              <BrandMark markClass="brand-mark hero-kicker-mark" />
+              <span>CoreComp</span>
+            </p>
+            <h1 className="hero-title" id="hero-title">
               An &ldquo;every Core detail of a Company&rdquo; app
             </h1>
-            <p className="mx-auto w-[90%] text-xl leading-relaxed text-[var(--text-muted)] md:w-[62%]">
-              Turns complex financial data into simple, easy-looking graphs with over 20+ years of financial data and clear, beginner-friendly explanations.
+            <p className="hero-sub">
+              Turns complex financial data into simple, easy-looking graphs with over 20+ years of financial
+              data and clear, beginner-friendly explanations.
             </p>
             {loading ? null : (
-              <div className="flex flex-col items-center justify-center gap-3 pt-2 sm:flex-row">
+              <div className="hero-actions">
                 {user ? (
-                  <Button
-                    className="h-14 min-w-36 rounded-2xl border-2 border-[var(--line-muted)] bg-white/20 px-8 text-xl font-bold text-[var(--text-main)] transition-all hover:border-white hover:bg-white/30"
-                    onClick={() => {
-                      navigate("/overview");
-                    }}
+                  <button
+                    className="btn btn-primary btn-lg"
+                    type="button"
+                    onClick={() => navigate("/overview")}
                   >
                     Go to Dashboard
-                  </Button>
+                  </button>
                 ) : (
                   <>
-                    <Button
-                      className="h-14 min-w-36 rounded-2xl border-2 border-[var(--line-muted)] bg-white/20 px-8 text-xl font-bold text-[var(--text-main)] transition-all hover:border-white hover:bg-white/30"
-                      onClick={() => {
-                        navigate("/overview");
-                      }}
+                    <button
+                      className="btn btn-primary btn-lg"
+                      type="button"
+                      onClick={() => navigate("/overview")}
                     >
-                      Try out!
-                    </Button>
-                    <Button
-                      className="h-14 min-w-36 rounded-2xl bg-transparent text-lg text-[var(--text-main)] shadow-[0_16px_30px_rgba(0,0,0,0.22)]"
-                      onClick={() => {
-                        navigate("/login");
-                      }}
+                      Try it out!
+                      <svg
+                        className="od-icon icon-18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                      </svg>
+                    </button>
+                    <button
+                      className="btn btn-secondary btn-lg"
+                      type="button"
+                      onClick={() => navigate("/login")}
                     >
                       Sign up
-                    </Button>
+                    </button>
                   </>
                 )}
               </div>
             )}
+            <ul className="hero-proof" aria-label="Why CoreComp">
+              <li>
+                <CheckIcon className="od-icon icon-16 hero-proof-icon" />
+                <span>20+ years of financial data</span>
+              </li>
+              <li>
+                <CheckIcon className="od-icon icon-16 hero-proof-icon" />
+                <span>Beginner-friendly explanations</span>
+              </li>
+              <li>
+                <CheckIcon className="od-icon icon-16 hero-proof-icon" />
+                <span>Sourced from SEC filings</span>
+              </li>
+            </ul>
           </div>
         </section>
-      </section>
-
-      <div className="mx-auto mt-3 max-w-6xl space-y-20 px-4">
 
         <DataSection />
 
-        <section id="pricing">
-          <div className="space-y-5 text-center">
-            <h2 className="text-4xl font-bold md:text-5xl">Free forever</h2>
-            <p className="mx-auto w-[85%] text-[var(--text-muted)] md:w-[50%]">
-              CoreComp is completely free. Try any company out today.
-            </p>
-            <div className="mx-auto !mt-20 w-[80%] max-w-sm rounded-[28px] border border-white/10 bg-white/5 p-8 text-left text-[var(--text-main)] shadow-[0_16px_40px_rgba(0,0,0,0.25)]">
-              <p className="text-xs uppercase tracking-[0.25em] text-[var(--text-muted)]">Free</p>
-              <div className="mt-4 flex items-baseline gap-3">
-                <span className="text-5xl font-semibold">$0</span>
-                <span className="text-sm text-[var(--text-muted)]">/ month</span>
-              </div>
-              <div className="mt-6 space-y-3 text-sm text-[var(--text-muted)]">
-                <div className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-[var(--text-muted)]" />
-                  <p>5 free searches per month</p>
-                </div>
-                <div className="flex items-center gap-2 !mb-20">
-                  <Check className="h-4 w-4 text-[var(--text-muted)]" />
-                  <p>Sign in with Google for unlimited access</p>
-                </div>
-              </div>
-              {loading ? null : (
-                <Button
-                  className="mt-6 h-12 w-full rounded-xl border border-[var(--surface-soft)] bg-white/10 text-[var(--text-main)] hover:bg-white/15"
-                  onClick={() => {
-                    navigate(user ? "/overview" : "/login");
-                  }}
-                >
-                  {user ? "Go to Dashboard" : "Get Started"}
-                </Button>
-              )}
-            </div>
+        <section id="pricing" className="pricing" aria-labelledby="pricing-title">
+          <div className="container pricing-inner">
+            <p className="eyebrow">Pricing</p>
+            <h2 className="section-title" id="pricing-title">Free forever</h2>
+            <p className="section-lede">CoreComp is completely free. Try any company out today.</p>
+
+            <article className="price-card" aria-label="Free plan">
+              <p className="eyebrow price-eyebrow">Free</p>
+              <p className="price">
+                <span className="price-amount">$0</span>
+                <span className="price-period">/ month</span>
+              </p>
+              <ul className="price-list">
+                <li>
+                  <Check className="od-icon icon-20 price-check" aria-hidden="true" />
+                  <span>5 free searches per month</span>
+                </li>
+                <li>
+                  <Check className="od-icon icon-20 price-check" aria-hidden="true" />
+                  <span>Sign in with Google for unlimited access</span>
+                </li>
+              </ul>
+              {!loading ? (
+                <>
+                  <button
+                    className="btn btn-primary btn-lg btn-block"
+                    type="button"
+                    onClick={() => navigate(user ? "/overview" : "/login")}
+                  >
+                    {user ? "Go to Dashboard" : "Get started"}
+                  </button>
+                  {!user ? (
+                    <p className="price-foot">
+                      Already have an account?{" "}
+                      <button className="link-btn" type="button" onClick={() => navigate("/login")}>
+                        Sign in
+                      </button>
+                    </p>
+                  ) : null}
+                </>
+              ) : null}
+            </article>
           </div>
         </section>
 
-        <section id="FAQ" className="space-y-3">
-          <h2 className="text-3xl font-bold">Frequently Asked Questions</h2>
-          <FAQ />
+        <section id="faq" className="faq" aria-labelledby="faq-title">
+          <div className="container faq-layout">
+            <div className="faq-head">
+              <p className="eyebrow">Answers</p>
+              <h2 className="section-title" id="faq-title">Frequently Asked Questions</h2>
+              <p className="faq-head-note">
+                Still curious? Use{" "}
+                <a className="link-btn" href="mailto:support@corecomp.cc">Contact us</a> and tell us what
+                you are trying to find.
+              </p>
+            </div>
+            <FAQ />
+          </div>
         </section>
-
-        <AppFooter />
-      </div>
-    </main>
+      </main>
+      <LandingFooter />
+    </div>
   );
 }
 
