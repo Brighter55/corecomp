@@ -1,0 +1,35 @@
+/* Login page. Ported from docs/design/corecomp-new-design/assets/app.css — LOGIN section. */
+.auth-page {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: calc(100vh - var(--header-h) - 250px);
+  padding: 56px 20px 64px;
+  background:
+    radial-gradient(60% 50% at 50% 0%, rgba(54, 69, 59, 0.07) 0%, rgba(54, 69, 59, 0) 70%),
+    var(--bg);
+}
+.auth-card {
+  width: min(100%, 540px); padding: 44px 40px 36px;
+  background: #fff; border-radius: 28px; text-align: center;
+  border: 1px solid var(--hairline);
+  box-shadow: 0 24px 60px rgba(16, 24, 32, 0.12), 0 2px 6px rgba(16, 24, 32, 0.06);
+}
+.auth-card .brand { justify-content: center; margin-bottom: 20px; }
+.auth-title {
+  font-family: var(--font-display);
+  font-size: 36px; font-weight: 500; line-height: 1.15; letter-spacing: -0.02em; color: var(--fg);
+}
+.auth-sub { margin-top: 8px; font-size: 15px; color: var(--fg-2); }
+.auth-google { display: flex; justify-content: center; margin-top: 26px; }
+.auth-divider { display: flex; align-items: center; gap: 14px; margin: 22px 0; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
+.auth-foot { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--hairline); font-size: 13px; line-height: 1.6; color: var(--fg-2); }
+.auth-foot p + p { margin-top: 6px; }
+.auth-foot a { color: var(--accent); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.auth-mode-line { margin-top: 18px; font-size: 14px; color: var(--fg-2); }
+.auth-mode-line a { color: var(--accent); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.auth-message { margin-top: 20px; text-align: left; }
+
+@media (max-width: 720px) {
+  .auth-card { padding: 34px 22px 28px; }
+  .auth-title { font-size: 30px; }
+}
