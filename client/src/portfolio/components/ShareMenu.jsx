@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "./Common.jsx";
 
 export default function ShareMenu({ onShare }) {
   const [open, setOpen] = useState(false);
@@ -38,9 +39,9 @@ export default function ShareMenu({ onShare }) {
   }
 
   return (
-    <div className="share-menu" ref={rootRef}>
+    <div className="pf-card-menu" ref={rootRef}>
       <button
-        className="share-menu-btn"
+        className="icon-btn"
         id="share-menu-btn"
         type="button"
         ref={toggleRef}
@@ -57,38 +58,26 @@ export default function ShareMenu({ onShare }) {
           setOpen(true);
         }}
       >
-        <svg className="od-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="5" cy="12" r="1.8" />
-          <circle cx="12" cy="12" r="1.8" />
-          <circle cx="19" cy="12" r="1.8" />
-        </svg>
+        <Icon name="dots" />
       </button>
       <div
-        className="share-menu-list"
+        className="menu-panel pf-menu"
         id="share-menu-list"
         role="menu"
         aria-label="Portfolio actions"
         hidden={!open}
       >
         <button
-          className="share-menu-item"
+          className="menu-item"
           id="share-portfolio-btn"
           type="button"
           role="menuitem"
           ref={itemRef}
           onClick={choose}
         >
-          <span className="share-menu-ico" aria-hidden="true">
-            <svg className="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="18" cy="5" r="3" />
-              <circle cx="6" cy="12" r="3" />
-              <circle cx="18" cy="19" r="3" />
-              <path d="m8.59 13.51 6.83 3.98" />
-              <path d="m15.41 6.51-6.82 3.98" />
-            </svg>
-          </span>
-          <span className="share-menu-text">
-            <strong>Share portfolio</strong>
+          <Icon name="share" />
+          <span>
+            <span>Share portfolio</span>
             <small>Copy a link to this portfolio</small>
           </span>
         </button>

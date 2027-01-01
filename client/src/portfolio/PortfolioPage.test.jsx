@@ -1,23 +1,26 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import PortfolioPage from "./PortfolioPage.jsx";
 import { authenticatedClient, authenticatedClientUpload } from "../helpers/api.js";
 
-vi.mock("recharts", async () => {
-  const actual = await vi.importActual("recharts");
-  const React = await vi.importActual("react");
-  return {
-    ...actual,
-    ResponsiveContainer: ({ children }) =>
-      React.cloneElement(children, { width: 800, height: 400 }),
-  };
-});
-
 vi.mock("../design/AppHeader.jsx", () => ({
   default: () => <div data-testid="product-header" />,
 }));
+
+vi.mock("../design/AppFooter.jsx", () => ({
+  default: () => null,
+}));
+
+function renderPage(props = {}) {
+  return render(
+    <MemoryRouter>
+      <PortfolioPage {...props} />
+    </MemoryRouter>,
+  );
+}
 
 async function openAddMenu(item) {
   await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
@@ -165,7 +168,7 @@ describe("PortfolioPage", () => {
   });
 
   test("renders the headline value and the four cards", async () => {
-    render(<PortfolioPage />);
+    renderPage();
 
     expect(await screen.findByText("Portfolio")).toBeInTheDocument();
     expect(screen.getAllByText("$1,200.00").length).toBeGreaterThan(0);
@@ -177,7 +180,7 @@ describe("PortfolioPage", () => {
   });
 
   test("hides money amounts when stealth mode is toggled and restores them", async () => {
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
 
     const toggle = screen.getByRole("button", { name: "Hide money amounts" });
@@ -213,7 +216,7 @@ describe("PortfolioPage", () => {
   test("starts in stealth mode when the preference is stored", async () => {
     localStorage.setItem("corecomp-stealth", "1");
 
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
 
     expect(screen.getByRole("button", { name: "Show money amounts" })).toHaveAttribute(
@@ -225,7 +228,7 @@ describe("PortfolioPage", () => {
   });
 
   test("reports the benchmark gap over current value and the return on cost basis", async () => {
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
 
     // The 1y window starts at 2024-06-03, so the gap is 100 - 50 = 50 over
@@ -248,7 +251,7 @@ describe("PortfolioPage", () => {
       },
     });
 
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
 
     const perfCard = screen.getByText("Portfolio performance").closest("article");
@@ -256,7 +259,7 @@ describe("PortfolioPage", () => {
   });
 
   test("shows the cost basis and the forward income estimate", async () => {
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
 
     const valueCard = screen.getByRole("article", { name: "Value" });
@@ -297,13 +300,13 @@ describe("PortfolioPage", () => {
       },
     });
 
-    render(<PortfolioPage />);
+    renderPage();
 
     expect(await screen.findByText("No holdings yet")).toBeInTheDocument();
   });
 
   test("opens the add transaction dialog", async () => {
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
 
     await openAddMenu(/New trade/);
@@ -314,7 +317,7 @@ describe("PortfolioPage", () => {
   });
 
   test("opens the benchmark picker", async () => {
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
 
     await userEvent.click(screen.getAllByRole("button", { name: "Select" })[0]);
@@ -325,7 +328,7 @@ describe("PortfolioPage", () => {
   });
 
   test("derives the trade amount from shares times price", async () => {
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
 
     await openAddMenu(/New trade/);
@@ -361,7 +364,7 @@ describe("PortfolioPage", () => {
   });
 
   test("the split dialog posts the new-to-old ratio", async () => {
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
 
     await openAddMenu(/New split/);
@@ -401,7 +404,7 @@ describe("PortfolioPage", () => {
         json: async () => ({ ...PREVIEW, imported: 3 }),
       });
 
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
 
     await openAddMenu(/Import a spreadsheet/);
@@ -442,7 +445,7 @@ describe("PortfolioPage", () => {
       value: { writeText },
     });
 
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
 
     await openShareDialog();
@@ -475,7 +478,7 @@ describe("PortfolioPage", () => {
   test("creates a hidden share link when stealth mode is on", async () => {
     localStorage.setItem("corecomp-stealth", "1");
 
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
 
     await openShareDialog();
@@ -495,7 +498,7 @@ describe("PortfolioPage", () => {
   });
 
   test("toggling owner stealth does not touch the shared link", async () => {
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
 
     await userEvent.click(
@@ -518,7 +521,7 @@ describe("PortfolioPage", () => {
       shareLink: { token: "share-token", hide_money: false },
     });
 
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
     await openShareDialog();
 
@@ -541,7 +544,7 @@ describe("PortfolioPage", () => {
       shareLink: { token: "share-token", hide_money: false },
     });
 
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
     await openShareDialog();
 
@@ -586,7 +589,7 @@ describe("PortfolioPage", () => {
       shareLink: { token: "share-token", hide_money: false },
     });
 
-    render(<PortfolioPage />);
+    renderPage();
     await screen.findByText("Portfolio");
     await openShareDialog();
 
@@ -641,7 +644,7 @@ describe("PortfolioPage", () => {
       },
     });
 
-    render(<PortfolioPage sharedToken="abc-token" />);
+    renderPage({ sharedToken: "abc-token" });
     await screen.findByText("Portfolio");
 
     expect(authenticatedClient).toHaveBeenCalledWith({
@@ -664,7 +667,7 @@ describe("PortfolioPage", () => {
   });
 
   test("a shared view shows money when the link was not hidden", async () => {
-    render(<PortfolioPage sharedToken="abc-token" />);
+    renderPage({ sharedToken: "abc-token" });
     await screen.findByText("Portfolio");
 
     expect(screen.getAllByText("$1,200.00").length).toBeGreaterThan(0);
@@ -677,7 +680,7 @@ describe("PortfolioPage", () => {
   test("reports an unavailable shared link", async () => {
     respond({ sharedStatus: 404 });
 
-    render(<PortfolioPage sharedToken="missing-token" />);
+    renderPage({ sharedToken: "missing-token" });
 
     expect(
       await screen.findByText("This portfolio link is not available."),
@@ -697,7 +700,7 @@ describe("PortfolioPage", () => {
       ],
     });
 
-    render(<PortfolioPage />);
+    renderPage();
 
     const ratio = await screen.findByText("10:1");
     const row = ratio.closest("tr");

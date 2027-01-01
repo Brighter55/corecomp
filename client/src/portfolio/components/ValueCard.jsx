@@ -1,12 +1,24 @@
+import { useState } from "react";
+import LineChart from "../../design/charts/LineChart.jsx";
 import {
-  Area, AreaChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from "recharts";
-
-import {
-  compactNumber, formatAxisMonth, formatRangeDate, monthTicks,
+  formatAxisMoney,
+  formatAxisMonth,
+  formatFullDate,
+  formatRangeDate,
+  formatShortDay,
 } from "../analysisView.js";
 import { useMoneyFormatters } from "../StealthContext.jsx";
-import { BenchRow, CardMenu, ChartTip, InfoButton, TimeframeTabs } from "./Common.jsx";
+import { INFO, TUTORIAL } from "../infoCopy.js";
+import {
+  CardFoot,
+  CardMenu,
+  Icon,
+  InfoNote,
+  Legend,
+  RangeTabs,
+  TutorialButton,
+  TutorialCallout,
+} from "./Common.jsx";
 
 const RANGES = [
   { value: "7d", label: "7d" },
@@ -19,41 +31,6 @@ const RANGES = [
   { value: "all", label: "all" },
 ];
 
-const COLORS = {
-  value: "var(--chart-portfolio)",
-  benchmarkValue: "var(--chart-bench)",
-};
-
-function Dash() {
-  return (
-    <span
-      style={{
-        display: "inline-block",
-        width: 14,
-        borderTop: "2px dashed var(--chart-invested)",
-        marginRight: 6,
-        verticalAlign: "middle",
-      }}
-    />
-  );
-}
-
-function Dot({ color }) {
-  return (
-    <span
-      style={{
-        display: "inline-block",
-        width: 9,
-        height: 9,
-        borderRadius: "50%",
-        background: color,
-        marginRight: 6,
-        verticalAlign: "middle",
-      }}
-    />
-  );
-}
-
 export default function ValueCard({
   points,
   range,
@@ -61,13 +38,12 @@ export default function ValueCard({
   onCustom,
   benchmarkLabel,
   insight,
-  onInfo,
   onDetails,
   onCsv,
   onSelectBenchmark,
-  onTutorial,
 }) {
-  const { signedMoney } = useMoneyFormatters();
+  const { formatMoney, signedMoney } = useMoneyFormatters();
+  const [tutorial, setTutorial] = useState(false);
   const first = points[0];
   const last = points[points.length - 1];
   const delta = first && last ? last.value - first.value : 0;
@@ -75,33 +51,48 @@ export default function ValueCard({
   const span = first && last
     ? `${formatRangeDate(first.date)} – ${formatRangeDate(last.date)}`
     : "";
+  const short = points.length <= 23;
 
   return (
-    <article className="card" id="portfolio-value" data-card="value" aria-labelledby="value-title">
-      <div className="card-head">
-        <h2 className="card-title" id="value-title">
-          Portfolio value
-          <InfoButton label="About portfolio value" onClick={() => onInfo("value")} />
-        </h2>
+    <article className="pf-card" id="portfolio-value" data-card="value" aria-labelledby="value-title">
+      <div className="pf-card-head">
+        <div className="pf-card-title-row">
+          <h2 className="pf-card-title" id="value-title">Portfolio value</h2>
+          <InfoNote label="portfolio value" text={INFO.value} />
+        </div>
         <CardMenu label="More portfolio value options" onDetails={onDetails} onCsv={onCsv} />
       </div>
 
-      <BenchRow
-        benchmarkLabel={benchmarkLabel}
-        onSelect={onSelectBenchmark}
-        onTutorial={onTutorial}
-      />
-
-      <div className="insight">
-        <svg className="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M3 17l5-6 4 4 6-8" />
-          <path d="M14 7h4v4" />
-        </svg>
-        <p>{insight}</p>
+      <div className="pf-controls">
+        <div className="pf-bench">
+          <span>Benchmarks:</span>
+          <span className="chip">
+            {benchmarkLabel}
+            <button
+              type="button"
+              onClick={onSelectBenchmark}
+              aria-label={`Change the ${benchmarkLabel} benchmark`}
+            >
+              &times;
+            </button>
+          </span>
+          <button type="button" className="pf-tutorial" onClick={onSelectBenchmark}>
+            Select
+          </button>
+        </div>
+        <TutorialButton open={tutorial} onToggle={() => setTutorial((value) => !value)} />
       </div>
 
-      <div className="tabs-row">
-        <TimeframeTabs
+      {insight && insight !== "Add a transaction to start tracking this portfolio." ? (
+        <div className="pf-callout">
+          <Icon name="trend" />
+          <span>{insight}</span>
+        </div>
+      ) : null}
+      {tutorial ? <TutorialCallout>{TUTORIAL.value}</TutorialCallout> : null}
+
+      <div className="pf-range-row">
+        <RangeTabs
           options={RANGES}
           value={range}
           onChange={onRange}
@@ -109,96 +100,71 @@ export default function ValueCard({
           customValue="custom"
           onCustom={onCustom}
         />
-        <div className="range-summary">
-          <span>{span}</span>
-          <span className={delta >= 0 ? "gain" : "loss"}>
-            <Dot color={COLORS.value} />{signedMoney(delta)}
-          </span>
-          <span className={benchmarkDelta >= 0 ? "gain" : "loss"}>
-            <Dot color={COLORS.benchmarkValue} />{signedMoney(benchmarkDelta)}
-          </span>
-        </div>
-      </div>
-
-      <div className="chart-wrap">
-        <div className="chart-scroll">
-          <div className="chart" style={{ height: 380 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={points} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="valueFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--chart-portfolio)" stopOpacity={0.22} />
-                    <stop offset="100%" stopColor="var(--chart-portfolio)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="var(--line)" />
-                <XAxis
-                  dataKey="date"
-                  ticks={monthTicks(points)}
-                  interval={0}
-                  tickFormatter={formatAxisMonth}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <YAxis
-                  tickFormatter={compactNumber}
-                  width={58}
-                  tickLine={false}
-                  axisLine={false}
-                  domain={["auto", "auto"]}
-                />
-                <Tooltip content={<ChartTip colors={COLORS} />} />
-                <Line
-                  type="monotone"
-                  dataKey="invested"
-                  name="Invested"
-                  stroke="var(--chart-invested)"
-                  strokeDasharray="5 5"
-                  strokeWidth={2}
-                  dot={false}
-                  activeDot={false}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="value"
-                  name="Portfolio"
-                  stroke="var(--chart-portfolio)"
-                  strokeWidth={2.2}
-                  fill="url(#valueFill)"
-                  dot={false}
-                  activeDot={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="benchmarkValue"
-                  name={benchmarkLabel}
-                  stroke="var(--chart-bench)"
-                  strokeWidth={2.2}
-                  dot={false}
-                  activeDot={false}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+        {first && last ? (
+          <div className="pf-range-right">
+            <span className="pf-range-stat">{span}</span>
+            <span className={"pf-range-stat " + (delta >= 0 ? "positive" : "negative")}>
+              <i className="chart-dot" style={{ background: "var(--accent)" }} />
+              {signedMoney(delta)}
+            </span>
+            <span className={"pf-range-stat " + (benchmarkDelta >= 0 ? "positive" : "negative")}>
+              <i className="chart-dot" style={{ background: "var(--chart-benchmark)" }} />
+              {signedMoney(benchmarkDelta)}
+            </span>
           </div>
-        </div>
+        ) : null}
       </div>
 
-      <div className="legend">
-        <span><Dot color={COLORS.value} />Portfolio</span>
-        <span><Dot color={COLORS.benchmarkValue} />{benchmarkLabel}</span>
-        <span><Dash />Invested</span>
+      <div className="pf-chart-wrap">
+        <LineChart
+          label={`Portfolio value compared with ${benchmarkLabel} and invested cash`}
+          labels={points.map((point) => point.date)}
+          series={[
+            {
+              label: "Portfolio",
+              color: "var(--accent)",
+              area: true,
+              values: points.map((point) => point.value),
+            },
+            {
+              label: benchmarkLabel,
+              color: "var(--chart-benchmark)",
+              values: points.map((point) => point.benchmarkValue),
+            },
+            {
+              label: "Invested",
+              color: "var(--chart-invested)",
+              values: points.map((point) => point.invested),
+              dash: true,
+            },
+          ]}
+          xTicks={short ? 4 : 3}
+          xFormat={(iso) => (short ? formatShortDay(iso) : formatAxisMonth(iso))}
+          axisFormat={formatAxisMoney}
+          tipFormat={(value) => formatMoney(value)}
+          tipTitle={(index) => formatFullDate(points[index]?.date)}
+          width={900}
+          height={270}
+          padL={58}
+          padR={20}
+          padT={18}
+          padB={34}
+          empty="No holdings yet — record a buy to start tracking your portfolio value."
+        />
       </div>
 
-      <div className="card-foot">
-        <button className="foot-btn" type="button" onClick={onDetails}>
-          <svg className="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="16" rx="2" />
-            <path d="M3 9h18M9 9v11" />
-          </svg>
-          View details
-          <span className="arrow" aria-hidden="true">→</span>
-        </button>
-      </div>
+      <Legend
+        items={[
+          { label: "Portfolio", color: "var(--accent)" },
+          { label: benchmarkLabel, color: "var(--chart-benchmark)" },
+          { label: "Invested", color: "var(--chart-invested)", dash: true },
+        ]}
+      />
+
+      <CardFoot
+        onDetails={onDetails}
+        note={last ? `As of ${formatFullDate(last.date)}` : ""}
+      />
     </article>
   );
 }

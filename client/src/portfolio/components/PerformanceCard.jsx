@@ -1,12 +1,25 @@
+import { useState } from "react";
+import LineChart from "../../design/charts/LineChart.jsx";
 import {
-  Area, AreaChart, CartesianGrid, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from "recharts";
-
-import {
-  compactNumber, formatAxisMonth, formatRangeDate, monthTicks,
+  benchmarkProfitOf,
+  formatAxisMoney,
+  formatAxisMonth,
+  formatFullDate,
+  formatRangeDate,
+  formatShortDay,
+  profitOf,
 } from "../analysisView.js";
 import { useMoneyFormatters } from "../StealthContext.jsx";
-import { BenchRow, CardMenu, ChartTip, InfoButton, TimeframeTabs } from "./Common.jsx";
+import { INFO, TUTORIAL } from "../infoCopy.js";
+import {
+  CardFoot,
+  CardMenu,
+  InfoNote,
+  Legend,
+  RangeTabs,
+  TutorialButton,
+  TutorialCallout,
+} from "./Common.jsx";
 
 const RANGES = [
   { value: "7d", label: "7d" },
@@ -19,27 +32,6 @@ const RANGES = [
   { value: "all", label: "all" },
 ];
 
-const COLORS = {
-  profit: "var(--chart-perf)",
-  benchmarkProfit: "var(--chart-bench)",
-};
-
-function Dot({ color }) {
-  return (
-    <span
-      style={{
-        display: "inline-block",
-        width: 9,
-        height: 9,
-        borderRadius: "50%",
-        background: color,
-        marginRight: 6,
-        verticalAlign: "middle",
-      }}
-    />
-  );
-}
-
 export default function PerformanceCard({
   points,
   range,
@@ -48,135 +40,131 @@ export default function PerformanceCard({
   benchmarkLabel,
   compare,
   onCompare,
-  onInfo,
   onDetails,
   onCsv,
   onSelectBenchmark,
 }) {
-  const { signedMoney } = useMoneyFormatters();
-  const data = points.map((point) => ({
-    ...point,
-    profit: point.value + point.dividends - point.invested,
-    benchmarkProfit: point.benchmarkValue + point.benchmarkDividends - point.invested,
-  }));
-  const first = data[0];
-  const last = data[data.length - 1];
-  const profit = last ? last.profit : 0;
-  const change = first && last ? profit - first.profit : 0;
+  const { formatMoney, signedMoney } = useMoneyFormatters();
+  const [tutorial, setTutorial] = useState(false);
+  const first = points[0];
+  const last = points[points.length - 1];
+  const profit = last ? profitOf(last) : 0;
+  const change = first && last ? profit - profitOf(first) : 0;
   const changePct = costBasis ? (change / costBasis) * 100 : null;
+  const pctText = first
+    ? changePct === null
+      ? " (—)"
+      : ` (${changePct >= 0 ? "▲" : "▼"} ${Math.abs(changePct).toFixed(2)}%)`
+    : "";
   const span = first && last
     ? `${formatRangeDate(first.date)} – ${formatRangeDate(last.date)}`
     : "";
+  const short = points.length <= 23;
+
+  const series = [
+    {
+      label: "Portfolio",
+      color: "var(--accent)",
+      area: true,
+      values: points.map((point) => profitOf(point)),
+    },
+  ];
+  if (compare) {
+    series.push({
+      label: benchmarkLabel,
+      color: "var(--chart-benchmark)",
+      values: points.map((point) => benchmarkProfitOf(point)),
+    });
+  }
 
   return (
-    <article className="card" id="portfolio-performance" data-card="perf" aria-labelledby="perf-title">
-      <div className="card-head">
-        <h2 className="card-title" id="perf-title">
-          Portfolio performance
-          <InfoButton label="About portfolio performance" onClick={() => onInfo("perf")} />
-        </h2>
+    <article className="pf-card" id="portfolio-performance" data-card="perf" aria-labelledby="perf-title">
+      <div className="pf-card-head">
+        <div className="pf-card-title-row">
+          <h2 className="pf-card-title" id="perf-title">Portfolio performance</h2>
+          <InfoNote label="portfolio performance" text={INFO.perf} />
+        </div>
         <CardMenu label="More portfolio performance options" onDetails={onDetails} onCsv={onCsv} />
       </div>
 
-      <BenchRow
-        benchmarkLabel={benchmarkLabel}
-        onSelect={onSelectBenchmark}
-        compare={compare}
-        onCompare={onCompare}
-      />
+      <div className="pf-controls">
+        <div className="pf-bench">
+          <span>Benchmarks:</span>
+          <span className="chip">
+            {benchmarkLabel}
+            <button
+              type="button"
+              onClick={onSelectBenchmark}
+              aria-label={`Change the ${benchmarkLabel} benchmark`}
+            >
+              &times;
+            </button>
+          </span>
+          <button type="button" className="pf-tutorial" onClick={onSelectBenchmark}>
+            Select
+          </button>
+          <button
+            type="button"
+            className="pf-tutorial"
+            aria-pressed={compare}
+            onClick={onCompare}
+          >
+            {compare ? "Hide compare" : "Compare"}
+          </button>
+        </div>
+        <TutorialButton open={tutorial} onToggle={() => setTutorial((value) => !value)} />
+      </div>
 
-      <div className="tabs-row">
-        <TimeframeTabs
+      {tutorial ? <TutorialCallout>{TUTORIAL.perf}</TutorialCallout> : null}
+
+      <div className="pf-range-row">
+        <RangeTabs
           options={RANGES}
           value={range}
           onChange={onRange}
           label="Portfolio performance period"
         />
-        <div className="range-summary">
-          <span>{span}</span>
-          <span className={change >= 0 ? "gain" : "loss"}>
-            <Dot color={COLORS.profit} />{signedMoney(change)}
-            {first
-              ? changePct === null
-                ? " (—)"
-                : ` (${changePct >= 0 ? "▲" : "▼"} ${Math.abs(changePct).toFixed(2)}%)`
-              : ""}
-          </span>
-        </div>
-      </div>
-
-      <div className="chart-wrap">
-        <div className="chart-scroll">
-          <div className="chart" style={{ height: 380 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="perfFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--chart-perf)" stopOpacity={0.2} />
-                    <stop offset="100%" stopColor="var(--chart-perf)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="var(--line)" />
-                <XAxis
-                  dataKey="date"
-                  ticks={monthTicks(data)}
-                  interval={0}
-                  tickFormatter={formatAxisMonth}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <YAxis
-                  tickFormatter={compactNumber}
-                  width={58}
-                  tickLine={false}
-                  axisLine={false}
-                  domain={["auto", "auto"]}
-                />
-                <Tooltip content={<ChartTip colors={COLORS} />} />
-                <ReferenceLine y={0} stroke="rgba(26,36,30,.32)" />
-                <Area
-                  type="monotone"
-                  dataKey="profit"
-                  name="Portfolio"
-                  stroke="var(--chart-perf)"
-                  strokeWidth={2.2}
-                  fill="url(#perfFill)"
-                  baseValue={0}
-                  dot={false}
-                  activeDot={false}
-                />
-                {compare ? (
-                  <Line
-                    type="monotone"
-                    dataKey="benchmarkProfit"
-                    name={benchmarkLabel}
-                    stroke="var(--chart-bench)"
-                    strokeWidth={2}
-                    dot={false}
-                    activeDot={false}
-                  />
-                ) : null}
-              </AreaChart>
-            </ResponsiveContainer>
+        {first && last ? (
+          <div className="pf-range-right">
+            <span className="pf-range-stat">{span}</span>
+            <span className={"pf-range-stat " + (change >= 0 ? "positive" : "negative")}>
+              <i className="chart-dot" style={{ background: "var(--accent)" }} />
+              {signedMoney(change)}
+              {pctText}
+            </span>
           </div>
-        </div>
+        ) : null}
       </div>
 
-      <div className="legend">
-        <span><Dot color={COLORS.profit} />Portfolio</span>
-        {compare ? <span><Dot color={COLORS.benchmarkProfit} />{benchmarkLabel}</span> : null}
+      <div className="pf-chart-wrap">
+        <LineChart
+          label="Portfolio performance over time"
+          labels={points.map((point) => point.date)}
+          series={series}
+          zeroLine
+          xTicks={short ? 4 : 3}
+          xFormat={(iso) => (short ? formatShortDay(iso) : formatAxisMonth(iso))}
+          axisFormat={formatAxisMoney}
+          tipFormat={(value) => formatMoney(value)}
+          tipTitle={(index) => formatFullDate(points[index]?.date)}
+          width={900}
+          height={260}
+          padL={58}
+          padR={20}
+          padT={18}
+          padB={34}
+          empty="No holdings yet — performance appears after your first buy."
+        />
       </div>
 
-      <div className="card-foot">
-        <button className="foot-btn" type="button" onClick={onDetails}>
-          <svg className="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="16" rx="2" />
-            <path d="M3 9h18M9 9v11" />
-          </svg>
-          View details
-          <span className="arrow" aria-hidden="true">→</span>
-        </button>
-      </div>
+      <Legend
+        items={[
+          { label: "Portfolio", color: "var(--accent)" },
+          compare ? { label: benchmarkLabel, color: "var(--chart-benchmark)" } : null,
+        ]}
+      />
+
+      <CardFoot onDetails={onDetails} />
     </article>
   );
 }

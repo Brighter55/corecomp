@@ -50,6 +50,20 @@ export function formatPctLabel(value) {
   return (number > 0 ? "+" : "") + (Math.abs(number) < 1 ? number.toFixed(2) : number.toFixed(1)) + "%";
 }
 
+// Unsigned percentage for labels and axes (design fmt.pct).
+export function formatPercent(value, digits = 2) {
+  if (value === null || value === undefined || value === "") return "—";
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "—";
+  return (number < 0 ? "-" : "") + Math.abs(number).toFixed(digits) + "%";
+}
+
+export function formatShortDay(iso) {
+  if (!iso) return "";
+  const day = new Date(iso + "T00:00:00Z");
+  return MONTHS[day.getUTCMonth()] + " " + day.getUTCDate();
+}
+
 export function shiftDays(iso, days) {
   const day = new Date(iso + "T00:00:00Z");
   day.setUTCDate(day.getUTCDate() + days);
@@ -95,6 +109,23 @@ export function compactNumber(value) {
   if (Math.abs(number) >= 1000) {
     const thousands = number / 1000;
     return (Math.abs(thousands) >= 100 ? thousands.toFixed(0) : thousands.toFixed(0)) + "K";
+  }
+  return String(Math.round(number));
+}
+
+// Axis ticks for dollar amounts. Keeps one decimal when the scaled value is
+// fractional, so 1.6K does not collapse into a second 2K label.
+export function formatAxisMoney(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "";
+  const abs = Math.abs(number);
+  if (abs >= 1000000) {
+    const m = number / 1000000;
+    return (Math.abs(m - Math.round(m)) < 0.05 ? String(Math.round(m)) : m.toFixed(1)) + "M";
+  }
+  if (abs >= 1000) {
+    const k = number / 1000;
+    return (Math.abs(k - Math.round(k)) < 0.05 ? String(Math.round(k)) : k.toFixed(1)) + "K";
   }
   return String(Math.round(number));
 }
@@ -162,7 +193,7 @@ export function monthlyReturns(points, range) {
     const benchmarkProfit = benchmarkProfitOf(end) - benchmarkProfitOf(start);
     result.push({
       key,
-      label: formatMonth(key),
+      label: formatMonth(key).replace(/ (\d{2})$/, " '$1"),
       pct: (portfolioProfit / start.value) * 100,
       benchmarkPct: start.benchmarkValue
         ? (benchmarkProfit / start.benchmarkValue) * 100

@@ -34,7 +34,7 @@ test('renders the seeded portfolio for the signed-in account', async ({ page }) 
   await expect(rows.filter({ hasText: 'IBM' })).toBeVisible();
   await expect(rows.filter({ hasText: 'AAPL' })).toBeVisible();
 
-  const total = page.locator('.head-total-amount');
+  const total = page.locator('.pf-total');
   await expect(total).toHaveText(/^\$[\d,]+\.\d{2}$/);
   expect(await total.innerText()).not.toBe('$0.00');
   await expect(page.getByText(/Could not load your portfolio/)).toHaveCount(0);

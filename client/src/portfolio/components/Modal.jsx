@@ -1,14 +1,10 @@
 import { useEffect, useRef } from "react";
 
 /**
- * A native modal dialog.
- *
- * The `open` attribute is not enough: a dialog rendered that way stays in the
- * normal flow, which is why the cards did not dim and the panel appeared under
- * them. `showModal()` promotes it to the top layer, centers it and adds the
- * ::backdrop the design's CSS expects.
+ * A native modal dialog or drawer. `showModal()` promotes it to the top layer
+ * so the backdrop dims the page and the dialog receives focus.
  */
-export default function Modal({ open, onClose, className, labelledBy, children }) {
+export default function Modal({ open, onClose, className = "modal", labelledBy, children }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -23,19 +19,15 @@ export default function Modal({ open, onClose, className, labelledBy, children }
     }
   }, [open]);
 
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return undefined;
-    const handleClose = () => onClose();
-    dialog.addEventListener("close", handleClose);
-    return () => dialog.removeEventListener("close", handleClose);
-  }, [onClose]);
-
   return (
     <dialog
       ref={ref}
       className={className}
       aria-labelledby={labelledBy}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
