@@ -198,20 +198,20 @@ export default function BarChart({
         const yTop = y(Math.max(v, 0));
         const yBot = y(Math.min(v, 0));
         const hh = Math.max(v === 0 ? 0 : 1.5, yBot - yTop);
-        if (v !== 0) {
-          let fill = c.color || s.color || "var(--chart-up)";
-          if (colorByValue && !c.color) fill = v < 0 ? "var(--chart-down)" : "var(--chart-up)";
-          bars.push({
-            key: `${ci}-${si}`,
-            ci,
-            x: round(bx),
-            y: round(yTop),
-            w: round(barW),
-            h: round(hh),
-            rx: Math.min(3, barW / 2),
-            fill,
-          });
-        }
+        let fill = c.color || s.color || "var(--chart-up)";
+        if (colorByValue && !c.color) fill = v < 0 ? "var(--chart-down)" : "var(--chart-up)";
+        // A zero value still draws a 1px mark on the baseline so a flat row is
+        // visible in the band its tooltip and value label occupy.
+        bars.push({
+          key: `${ci}-${si}`,
+          ci,
+          x: round(bx),
+          y: round(v === 0 ? yTop - 0.5 : yTop),
+          w: round(barW),
+          h: round(v === 0 ? 1 : hh),
+          rx: Math.min(3, barW / 2),
+          fill,
+        });
         if (v > 0) topY = Math.min(topY, yTop);
         topV = Math.max(topV, v);
         botV = Math.min(botV, v);
@@ -224,14 +224,12 @@ export default function BarChart({
         : series.length === 1
           ? val(c, series[0].key)
           : (Math.abs(topV) >= Math.abs(botV) ? topV : botV);
-      if (lv !== 0) {
-        const ly = lv > 0 ? y(lv) - 6 : y(lv) + 13;
-        valueTexts.push(
-          <text key={`value-${ci}`} className="cc-value-label" x={round(cx)} y={round(ly)} textAnchor="middle">
-            {labelFmt(lv, c)}
-          </text>,
-        );
-      }
+      const ly = lv < 0 ? y(lv) + 13 : y(lv) - 6;
+      valueTexts.push(
+        <text key={`value-${ci}`} className="cc-value-label" x={round(cx)} y={round(ly)} textAnchor="middle">
+          {labelFmt(lv, c)}
+        </text>,
+      );
     }
 
     // Long histories (20+ fiscal years) would overlap every label; show evenly

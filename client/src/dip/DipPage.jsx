@@ -1,11 +1,11 @@
 ﻿import { useEffect, useMemo, useRef, useState } from "react";
-import { TrendingDown, TrendingUp, X } from "lucide-react";
+import { Maximize2, TrendingDown, TrendingUp, X } from "lucide-react";
 import AppHeader from "../design/AppHeader.jsx";
-import GraphCard from "../overview/components/GraphCard.jsx";
-import { cn } from "../lib/utils.ts";
+import AppFooter from "../design/AppFooter.jsx";
+import { IconButton, SegmentedControl } from "../design/primitives.jsx";
+import { cx } from "../design/utils.js";
 import { authenticatedClient } from "../helpers/api.js";
 import Explanation from "../shared/Explanation.jsx";
-import AppFooter from "../design/AppFooter.jsx";
 import DipColumnChart from "./components/DipColumnChart.jsx";
 import WatchlistSidebar from "./components/WatchlistSidebar.jsx";
 import { useDipWatchlist } from "./useDipWatchlist.js";
@@ -16,6 +16,7 @@ import {
     buildSymbolEntries,
     buildVarianceByWindow,
 } from "./dipChartHelpers.js";
+import "./dip.css";
 
 const QUOTA_MESSAGE =
     "You've used all 5 free symbols for this month. Sign in for unlimited access.";
@@ -81,6 +82,15 @@ function DipPage() {
     const [error, setError] = useState(null);
 
     const requestRef = useRef(0);
+
+    useEffect(() => {
+        if (!expanded) return undefined;
+        function onKeyDown(event) {
+            if (event.key === "Escape") setExpanded(false);
+        }
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+    }, [expanded]);
 
     useEffect(() => {
         // An empty watchlist short-circuits without a request, so a visitor who
@@ -173,7 +183,7 @@ function DipPage() {
     function renderChartBody() {
         if (loading) {
             return (
-                <p className="text-sm text-[var(--text-muted)]" data-testid="dip-loading">
+                <p className="dip-state" data-testid="dip-loading">
                     Loading dip data…
                 </p>
             );
@@ -181,7 +191,7 @@ function DipPage() {
 
         if (error) {
             return (
-                <p role="alert" className="text-sm text-[var(--main-dry-sage)]">
+                <p role="alert" className="notice-bar">
                     {error}
                 </p>
             );
@@ -189,7 +199,7 @@ function DipPage() {
 
         if (watchlistSymbols.length === 0) {
             return (
-                <p className="text-sm text-[var(--text-muted)]" data-testid="dip-empty">
+                <p className="dip-state" data-testid="dip-empty">
                     Add a ticker to your watchlist to see how far it has dipped below
                     its moving average.
                 </p>
@@ -198,117 +208,96 @@ function DipPage() {
 
         if (rows.length === 0) {
             return (
-                <p className="text-sm text-[var(--text-muted)]" data-testid="dip-empty">
+                <p className="dip-state" data-testid="dip-empty">
                     No moving-average data for your watchlist yet.
                 </p>
             );
         }
 
-        return <DipColumnChart rows={rows} />;
+        return <DipColumnChart rows={rows} onSelect={setSelectedSymbol} />;
     }
 
     return (
-        <div className="min-h-screen pb-10">
+        <>
             <AppHeader />
-
-            <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
-                <main className="space-y-8">
-                    {/* Explanation stays a sibling of the h1, never a child: a button
-                        inside the heading would join its accessible name. */}
-                    <div className="flex flex-wrap items-center justify-center gap-3">
-                        <h1 className="text-center font-serif text-4xl font-bold tracking-tight text-[var(--text-main)] sm:text-5xl">
-                            Dip Finder
-                        </h1>
-                        <Explanation explanation={dipFinderExplanation} />
+            <main id="main" className="app-main">
+                <section className="masthead">
+                    <div className="app-container">
+                        {/* The explanation stays a sibling of the h1, never a child: a button
+                            inside the heading would join its accessible name. */}
+                        <div className="dip-title-row">
+                            <h1 className="masthead-title" style={{ marginTop: 0 }}>Dip Finder</h1>
+                            <Explanation explanation={dipFinderExplanation} />
+                        </div>
+                        <p className="masthead-sub">
+                            Build a watchlist and see which tickers trade furthest below their moving average.
+                        </p>
                     </div>
+                </section>
 
-                    <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-                        <WatchlistSidebar
-                            items={watchlist}
-                            selectedSymbol={selectedSymbol}
-                            onSelect={setSelectedSymbol}
-                            onAdd={handleAdd}
-                            onRemove={handleRemove}
-                        />
+                <div className="dip-body">
+                    <div className="app-container">
+                        <div className="dip-layout">
+                            <WatchlistSidebar
+                                items={watchlist}
+                                selectedSymbol={selectedSymbol}
+                                onSelect={setSelectedSymbol}
+                                onAdd={handleAdd}
+                                onRemove={handleRemove}
+                            />
 
-                        {/* No backdrop-blur anywhere above GraphCard: backdrop-filter would
-                            become a containing block for its position:fixed fullscreen
-                            overlay and break click-to-expand. */}
-                        <GraphCard
-                            graphClicked={expanded}
-                            defaultClassName="h-[26rem] w-full min-w-[21rem] sm:h-[32rem]"
-                            className="p-5"
-                        >
-                            <div className="flex flex-wrap items-start justify-between gap-4">
-                                <div>
-                                    <h2 className="text-xl font-bold text-[var(--text-main)]">
-                                        Price vs {smaWindow}d SMA
-                                    </h2>
-                                    <p className="text-sm text-[var(--text-muted)]">
-                                        Variance from {smaWindow}-day simple moving average
-                                    </p>
-                                </div>
-
-                                <div className="flex items-center gap-2">
-                                    <div
-                                        role="radiogroup"
-                                        aria-label="Moving average window"
-                                        className="flex gap-1 rounded-full bg-[rgba(218,215,205,0.1)] p-1"
-                                    >
-                                        {SMA_WINDOWS.map((window) => {
-                                            const isActive = window.key === smaWindow;
-
-                                            return (
-                                                <button
-                                                    key={window.key}
-                                                    type="button"
-                                                    role="radio"
-                                                    aria-checked={isActive}
-                                                    onClick={() => setSmaWindow(window.key)}
-                                                    className={cn(
-                                                        "rounded-full px-3 py-1.5 text-xs font-semibold tracking-wide transition",
-                                                        isActive
-                                                            ? "bg-[var(--main-dry-sage)] text-[var(--bg-main)]"
-                                                            : "text-[var(--text-muted)] hover:text-[var(--text-main)]",
-                                                    )}
-                                                >
-                                                    {window.label}
-                                                </button>
-                                            );
-                                        })}
+                            <section
+                                className={cx("dip-chart-card", expanded && "is-expanded")}
+                                aria-labelledby="dip-chart-title"
+                            >
+                                <div className="dip-chart-head">
+                                    <div>
+                                        <h2 className="dip-chart-title" id="dip-chart-title">
+                                            Price vs {smaWindow}d SMA
+                                        </h2>
+                                        <p className="dip-chart-sub">
+                                            Variance from {smaWindow}-day simple moving average
+                                        </p>
                                     </div>
 
-                                    {expanded ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => setExpanded(false)}
-                                            aria-label="Close graph"
-                                            className="rounded-full p-2 text-[var(--text-muted)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--text-main)]"
+                                    <div className="dip-chart-controls">
+                                        <SegmentedControl
+                                            label="Moving average window"
+                                            value={smaWindow}
+                                            onChange={setSmaWindow}
+                                            options={SMA_WINDOWS.map((window) => ({
+                                                value: window.key,
+                                                label: window.label,
+                                            }))}
+                                        />
+                                        <IconButton
+                                            label={expanded ? "Close graph" : "Expand chart"}
+                                            onClick={() => setExpanded((value) => !value)}
                                         >
-                                            <X className="h-5 w-5" />
-                                        </button>
-                                    ) : null}
+                                            {expanded ? (
+                                                <X className="od-icon" aria-hidden="true" />
+                                            ) : (
+                                                <Maximize2 className="od-icon" aria-hidden="true" />
+                                            )}
+                                        </IconButton>
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div
-                                className="mt-4 min-h-0 w-full flex-1"
-                                data-testid="dip-chart-body"
-                                onClick={() => setExpanded(true)}
-                            >
-                                {renderChartBody()}
-                            </div>
-                        </GraphCard>
+                                <div className="dip-chart-wrap" data-testid="dip-chart-body">
+                                    {renderChartBody()}
+                                </div>
+
+                                <p className="acc-note" style={{ textAlign: "center", marginTop: 14 }}>
+                                    Bars below zero sit under the moving average; bars above zero sit over
+                                    it. Click a bar or a watchlist ticker to select it.
+                                </p>
+                            </section>
+                        </div>
                     </div>
-                </main>
-
-                {/* Footer carries its own space-y-6 but no top gap; Landing gets that
-                    from a parent space-y-20, which this wrapper does not have. */}
-                <div className="mt-16">
-                    <AppFooter />
                 </div>
-            </div>
-        </div>
+            </main>
+            <AppFooter />
+        </>
     );
 }
 

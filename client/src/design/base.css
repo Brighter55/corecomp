@@ -116,6 +116,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .monogram--sm { width: 30px; height: 30px; font-size: 10px; }
 .monogram--lg { width: 54px; height: 54px; font-size: 16px; }
 .monogram--accent { background: var(--accent-soft-strong); color: var(--accent); }
+.acc-note { margin-top: 12px; font-size: 12px; color: var(--muted); }
 .empty-state { padding: 40px 24px; text-align: center; color: var(--fg-2); font-size: 14px; }
 .empty-state strong { display: block; color: var(--fg); font-size: 16px; font-weight: 600; margin-bottom: 4px; }
 

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
-import { cn } from "../../lib/utils.ts";
 import { authenticatedClient } from "../../helpers/api.js";
 import TickerBadge from "../../shared/TickerBadge.jsx";
+import { Monogram } from "../../design/primitives.jsx";
+import { cx } from "../../design/utils.js";
 import { filterSymbols, findSymbolEntry } from "../dipChartHelpers.js";
 
 const DEBOUNCE_MS = 300;
 
 // The symbol-search endpoint returns DB rows, but a live row is still normalised
-// here so that filterSymbols and the two render sites can rely on a real string.
+// here so that filterSymbols and the render sites can rely on a real string.
 function normalizeSuggestion(entry) {
     if (!entry || typeof entry !== "object") {
         return null;
@@ -118,20 +119,16 @@ function WatchlistSidebar({ items, selectedSymbol, onSelect, onAdd, onRemove }) 
     }
 
     return (
-        <aside className="flex w-full shrink-0 flex-col gap-6 rounded-3xl bg-[rgba(218,215,205,0.06)] p-5 lg:w-72">
+        <aside className="watch-card" aria-label="Watchlist">
             <div>
-                {/* The icon is positioned against this wrapper, so it must contain
-                    the input and nothing else. The results list and notice are
-                    siblings below it — inside the same box they would grow it and
-                    drag `top-1/2` down into the rows. */}
-                <div className="relative">
+                <div className="watch-search">
                     <label htmlFor="dip-ticker-search" className="sr-only">
                         Search ticker
                     </label>
-                    <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+                    <Search className="od-icon search-icon" aria-hidden="true" />
                     <input
                         id="dip-ticker-search"
-                        type="text"
+                        type="search"
                         value={query}
                         onChange={(event) => {
                             setQuery(event.target.value);
@@ -141,100 +138,85 @@ function WatchlistSidebar({ items, selectedSymbol, onSelect, onAdd, onRemove }) 
                         placeholder="Search Ticker..."
                         aria-label="Search ticker"
                         autoComplete="off"
-                        className="h-12 w-full rounded-full border border-transparent bg-[rgba(218,215,205,0.12)] pl-11 pr-4 text-sm text-[var(--text-main)] outline-none transition placeholder:text-[var(--text-muted)] focus:border-[var(--main-fern)]"
+                        spellCheck="false"
+                        aria-controls="watch-results"
+                        aria-expanded={query.trim().length > 0}
                     />
-                </div>
 
-                {query.trim() ? (
-                    <ul
-                        role="listbox"
-                        aria-label="Ticker suggestions"
-                        className="mt-2 max-h-56 overflow-auto rounded-2xl bg-[var(--bg-main)] p-1 no-scrollbar"
-                    >
-                        {matches.map((entry) => (
-                            <li key={entry.symbol}>
+                    {query.trim() ? (
+                        <div
+                            className="watch-results"
+                            id="watch-results"
+                            role="listbox"
+                            aria-label="Ticker suggestions"
+                        >
+                            {matches.map((entry) => (
                                 <button
+                                    key={entry.symbol}
                                     type="button"
                                     role="option"
                                     aria-selected={false}
                                     onClick={() => commit(entry.symbol)}
-                                    className="w-full rounded-xl px-3 py-2 text-left transition hover:bg-[var(--surface-soft)]"
+                                    className="watch-result"
                                 >
-                                    <span className="block text-sm font-semibold text-[var(--text-main)]">
-                                        {entry.symbol}
-                                    </span>
-                                    <span className="block truncate text-xs text-[var(--text-muted)]">
-                                        {entry.name}
-                                    </span>
+                                    <Monogram symbol={entry.symbol} size="sm" />
+                                    <strong>{entry.symbol}</strong>
+                                    <span>{entry.name}</span>
                                 </button>
-                            </li>
-                        ))}
-                        {matches.length === 0 ? (
-                            <li className="px-3 py-2 text-xs text-[var(--text-muted)]">
-                                No matching symbols.
-                            </li>
-                        ) : null}
-                    </ul>
-                ) : null}
+                            ))}
+                            {matches.length === 0 ? (
+                                <div className="watch-empty">No matching symbols.</div>
+                            ) : null}
+                        </div>
+                    ) : null}
+                </div>
 
                 {notice ? (
-                    <p role="status" className="mt-2 px-1 text-xs text-[var(--main-dry-sage)]">
+                    <p role="status" className="watch-notice">
                         {notice}
                     </p>
                 ) : null}
             </div>
 
             {items.length > 0 ? (
-                <ul className="flex flex-col gap-1">
+                <div className="watch-list" role="group" aria-label="Watched tickers">
                     {items.map((item) => {
                         const isSelected = item.symbol === selectedSymbol;
 
                         return (
-                            <li key={item.symbol}>
-                                <div
-                                    className={cn(
-                                        "group flex items-center gap-3 rounded-full py-2 pl-2 pr-3 transition",
-                                        isSelected
-                                            ? "bg-[rgba(218,215,205,0.16)]"
-                                            : "hover:bg-[var(--surface-soft)]",
-                                    )}
+                            <div
+                                key={item.symbol}
+                                className={cx("watch-item", isSelected && "is-active")}
+                            >
+                                <button
+                                    type="button"
+                                    className="watch-main-btn"
+                                    aria-pressed={isSelected}
+                                    onClick={() => onSelect(item.symbol)}
                                 >
-                                    <button
-                                        type="button"
-                                        onClick={() => onSelect(item.symbol)}
-                                        aria-current={isSelected ? "true" : undefined}
-                                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                                    >
-                                        <TickerBadge symbol={item.symbol} />
-                                        <span className="min-w-0">
-                                            <span className="block text-sm font-bold uppercase text-[var(--text-main)]">
-                                                {item.symbol}
-                                            </span>
-                                            <span className="block truncate text-xs text-[var(--text-muted)]">
-                                                {item.name}
-                                            </span>
-                                        </span>
-                                    </button>
+                                    <TickerBadge symbol={item.symbol} size={30} />
+                                    <span className="watch-main">
+                                        <span className="watch-sym">{item.symbol}</span>
+                                        <span className="watch-name">{item.name}</span>
+                                    </span>
+                                </button>
 
-                                    {/* Always visible: the design reveals this on hover, which
-                                        is unusable on touch and unreachable in tests. */}
-                                    <button
-                                        type="button"
-                                        onClick={() => onRemove(item.symbol)}
-                                        aria-label={`Remove ${item.symbol} from watchlist`}
-                                        className="shrink-0 rounded-full p-1 text-[var(--text-muted)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--text-main)]"
-                                    >
-                                        <X className="h-4 w-4" />
-                                    </button>
-                                </div>
-                            </li>
+                                {/* Always visible and focusable: the design reveals this on
+                                    hover, which is unusable on touch and unreachable by keyboard. */}
+                                <button
+                                    type="button"
+                                    onClick={() => onRemove(item.symbol)}
+                                    aria-label={`Remove ${item.symbol} from watchlist`}
+                                    className="watch-remove"
+                                >
+                                    <X className="od-icon" aria-hidden="true" />
+                                </button>
+                            </div>
                         );
                     })}
-                </ul>
+                </div>
             ) : (
-                <p className="px-1 text-xs text-[var(--text-muted)]">
-                    Your watchlist is empty. Search above to add a ticker.
-                </p>
+                <p className="watch-empty">Your watchlist is empty. Search above to add a ticker.</p>
             )}
         </aside>
     );

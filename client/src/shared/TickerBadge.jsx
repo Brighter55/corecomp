@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { companyLogoUrl } from "./companyLogoUrl.js";
 
 // A ticker's logo, falling back to a chip with the ticker on it. Lifted out of
@@ -9,25 +9,21 @@ import { companyLogoUrl } from "./companyLogoUrl.js";
 // retina display gets a crisp image, which is why the sidebar's 40px badge asks
 // logo.dev for an 80px file.
 function TickerBadge({ symbol, size = 40 }) {
-    const [logoFailed, setLogoFailed] = useState(false);
-
-    // Rows are keyed by symbol, so a recycled badge must clear a previous failure.
-    useEffect(() => {
-        setLogoFailed(false);
-    }, [symbol]);
-
+    // Rows are keyed by symbol, so tie the failure to the symbol rather than a
+    // boolean: a recycled badge then clears a previous failure on its own.
+    const [failedSymbol, setFailedSymbol] = useState(null);
     const logoUrl = companyLogoUrl(symbol, size * 2);
 
-    if (logoUrl && !logoFailed) {
+    if (logoUrl && failedSymbol !== symbol) {
         return (
             <img
                 src={logoUrl}
                 // The ticker is spelled out right next to this, so describing the
                 // image would only make a screen reader say the symbol twice.
                 alt=""
-                onError={() => setLogoFailed(true)}
+                onError={() => setFailedSymbol(symbol)}
                 style={{ width: size, height: size }}
-                className="shrink-0 rounded-full bg-[rgba(218,215,205,0.15)] object-cover"
+                className="ticker-logo"
             />
         );
     }
@@ -38,9 +34,9 @@ function TickerBadge({ symbol, size = 40 }) {
             style={{
                 width: size,
                 height: size,
-                fontSize: Math.max(8, Math.round(size * 0.26)),
+                fontSize: Math.max(10, Math.round(size * 0.3)),
             }}
-            className="flex shrink-0 items-center justify-center rounded-full bg-[rgba(218,215,205,0.15)] font-semibold tracking-wide text-[var(--text-main)]"
+            className="ticker-chip"
         >
             {symbol}
         </span>

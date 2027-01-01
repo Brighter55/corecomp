@@ -5,16 +5,6 @@ import { MemoryRouter } from "react-router-dom";
 import DipPage from "./DipPage.jsx";
 import { authenticatedClient } from "../helpers/api.js";
 
-vi.mock("recharts", async () => {
-  const actual = await vi.importActual("recharts");
-  const React = await vi.importActual("react");
-  return {
-    ...actual,
-    ResponsiveContainer: ({ children }) =>
-      React.cloneElement(children, { width: 800, height: 400 }),
-  };
-});
-
 // The real header pulls in auth, theme and the market search; none of that is
 // what this page is being tested for.
 vi.mock("../design/AppHeader.jsx", () => ({
@@ -133,13 +123,13 @@ describe("DipPage", () => {
 
     expect(screen.getByRole("heading", { name: "Price vs 200d SMA" })).toBeInTheDocument();
     expect(screen.getByText("Variance from 200-day simple moving average")).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "200 DAY SMA" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: "200 DAY SMA" })).toHaveAttribute("aria-pressed", "true");
   });
 
   test("offers exactly two SMA windows, with no 100-day option", () => {
     renderPage();
 
-    expect(screen.getAllByRole("radio")).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /DAY SMA/ })).toHaveLength(2);
     expect(screen.queryByText("100 DAY SMA")).not.toBeInTheDocument();
   });
 
@@ -206,11 +196,11 @@ describe("DipPage", () => {
     await screen.findByText("Apple Inc");
     const callsAfterLoad = authenticatedClient.mock.calls.length;
 
-    fireEvent.click(screen.getByRole("radio", { name: "50 DAY SMA" }));
+    fireEvent.click(screen.getByRole("button", { name: "50 DAY SMA" }));
 
     expect(screen.getByRole("heading", { name: "Price vs 50d SMA" })).toBeInTheDocument();
     expect(screen.getByText("Variance from 50-day simple moving average")).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "50 DAY SMA" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: "50 DAY SMA" })).toHaveAttribute("aria-pressed", "true");
 
     // Both windows arrive in one response, so toggling must not re-meter.
     expect(authenticatedClient.mock.calls.length).toBe(callsAfterLoad);
@@ -277,13 +267,45 @@ describe("DipPage", () => {
     await screen.findByText("Apple Inc");
     expect(screen.queryByLabelText("Close graph")).not.toBeInTheDocument();
 
-    // No dedicated expand control: the chart body carries the click, matching
-    // every other graph in the app.
-    fireEvent.click(screen.getByTestId("dip-chart-body"));
+    fireEvent.click(screen.getByRole("button", { name: "Expand chart" }));
+    expect(screen.getByLabelText("Close graph")).toBeInTheDocument();
+    expect(screen.getByTestId("dip-chart-body").closest(".dip-chart-card")).toHaveClass("is-expanded");
 
     fireEvent.click(screen.getByLabelText("Close graph"));
 
     expect(screen.queryByLabelText("Close graph")).not.toBeInTheDocument();
+    expect(screen.getByTestId("dip-chart-body").closest(".dip-chart-card")).not.toHaveClass("is-expanded");
+  });
+
+  test("Escape closes the expanded chart", async () => {
+    seedWatchlist(["AAPL"]);
+    renderPage();
+
+    await screen.findByText("Apple Inc");
+    fireEvent.click(screen.getByRole("button", { name: "Expand chart" }));
+    expect(screen.getByLabelText("Close graph")).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByLabelText("Close graph")).not.toBeInTheDocument();
+  });
+
+  test("clicking a chart column selects that ticker in the watchlist", async () => {
+    seedWatchlist(["AAPL", "MSFT"]);
+    const { container } = renderPage();
+
+    await screen.findByText("Apple Inc");
+    // buildDipRows sorts worst-to-best, so MSFT (-2.63) is left of AAPL (+12.71).
+    const hit = container.querySelectorAll(".cc-hit")[0];
+    expect(hit).toHaveAttribute("aria-label", expect.stringContaining("MSFT"));
+
+    fireEvent.click(hit);
+
+    const items = Array.from(
+      screen.getByRole("group", { name: "Watched tickers" }).querySelectorAll(".watch-item"),
+    );
+    const msft = items.find((item) => item.textContent.includes("MSFT"));
+    expect(msft).toHaveClass("is-active");
+    expect(msft.querySelector(".watch-main-btn")).toHaveAttribute("aria-pressed", "true");
   });
 
   test("renders the shared footer", () => {

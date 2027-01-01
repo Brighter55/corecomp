@@ -460,6 +460,17 @@ dialog.drawer[open] { animation: slide-in var(--motion-base) var(--ease-standard
 .masthead .icon-btn:hover { background: rgba(255, 255, 255, 0.1); }
 .masthead .badge-up { color: #8fe0a2; background: rgba(49, 162, 76, 0.18); }
 .masthead .badge-down { color: #ffb3c0; background: rgba(228, 30, 63, 0.18); }
+.masthead .info-btn { border-color: rgba(255, 255, 255, 0.4); color: #fff; }
+.masthead .info-btn:hover { border-color: #fff; color: #fff; }
+.masthead .info-pop { color: var(--fg); }
+
+/* Company logo with a typed chip fallback (TickerBadge). */
+.ticker-logo { flex: none; border-radius: 50%; object-fit: cover; background: #fff; }
+.ticker-chip {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  border-radius: 50%; background: var(--surface); color: var(--fg);
+  font-weight: 700; letter-spacing: 0.02em;
+}
 
 /* â”€â”€ App footer (light) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .site-footer-light { margin-top: 64px; border-top: 1px solid var(--hairline); background: #fff; padding: 36px 0 28px; }

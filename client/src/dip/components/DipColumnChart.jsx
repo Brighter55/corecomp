@@ -1,15 +1,4 @@
-import {
-    Bar,
-    BarChart,
-    CartesianGrid,
-    Cell,
-    LabelList,
-    ReferenceLine,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from "recharts";
+import BarChart from "../../design/charts/BarChart.jsx";
 import {
     VARIANCE_DOMAIN,
     VARIANCE_TICKS,
@@ -18,84 +7,40 @@ import {
     formatVarianceTick,
 } from "../dipChartHelpers.js";
 
-// Every column is anchored on the zero line, so a negative variance hangs below
-// it and a positive one rises above. Recharts' built-in label positions can only
-// describe one end of a column, so the value is placed against whichever end is
-// furthest from zero: under the column when it is a dip, over it when it is not.
-function EndOfColumnLabel(props) {
-    const { x, y, width, height, value } = props;
-
-    if (typeof value !== "number") {
-        return null;
-    }
-
-    const columnTop = Math.min(y, y + height);
-    const columnBottom = Math.max(y, y + height);
-    const isDip = value < 0;
+/**
+ * Diverging column chart: one column per scanned symbol, worst dip on the left,
+ * coloured on the green-to-red ramp by distance from the moving average. The
+ * value axis is fixed (+15% down to -30%) so a column means the same thing
+ * whatever is on the watchlist.
+ */
+function DipColumnChart({ rows, onSelect }) {
+    const categories = rows.map((row) => ({
+        label: row.symbol,
+        sym: row.symbol,
+        values: { v: row.variance },
+        color: barColorFor(row.variance, "light"),
+    }));
 
     return (
-        <text
-            className="dip-column-label"
-            x={x + width / 2}
-            y={isDip ? columnBottom + 15 : columnTop - 7}
-            textAnchor="middle"
-            fill="var(--fg)"
-            fontSize={12}
-        >
-            {formatVariance(value)}
-        </text>
-    );
-}
-
-function DipColumnChart({ rows }) {
-    return (
-        <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={rows} margin={{ top: 24, right: 12, bottom: 8, left: 4 }}>
-                <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="var(--chart-grid)"
-                    opacity={0.6}
-                />
-                <XAxis
-                    dataKey="symbol"
-                    type="category"
-                    interval={0}
-                    stroke="var(--fg-2)"
-                    tick={{ fontSize: 12 }}
-                    tickLine={false}
-                />
-                <YAxis
-                    type="number"
-                    domain={VARIANCE_DOMAIN}
-                    ticks={VARIANCE_TICKS}
-                    interval={0}
-                    stroke="var(--fg-2)"
-                    tick={{ fontSize: 12 }}
-                    tickLine={false}
-                    tickFormatter={formatVarianceTick}
-                />
-                <ReferenceLine y={0} stroke="var(--border)" strokeDasharray="4 4" />
-                <Tooltip
-                    cursor={{ fill: "var(--surface)" }}
-                    formatter={(value) => [formatVariance(value), "Variance vs SMA"]}
-                />
-                {/* minPointSize keeps the flat 0% rows visible: Recharts renders
-                    nothing for a zero-height rectangle, and the design draws a
-                    small mark at the zero line for those. */}
-                <Bar
-                    dataKey="variance"
-                    isAnimationActive={false}
-                    maxBarSize={44}
-                    minPointSize={1}
-                >
-                    {rows.map((row) => (
-                        <Cell key={row.symbol} fill={barColorFor(row.variance, "light")} />
-                    ))}
-                    <LabelList dataKey="variance" content={EndOfColumnLabel} />
-                </Bar>
-            </BarChart>
-        </ResponsiveContainer>
+        <BarChart
+            label="Variance versus moving average, by ticker"
+            categories={categories}
+            series={[{ key: "v", label: "Variance vs SMA", color: "var(--chart-up)" }]}
+            valueLabels
+            zeroLine
+            dashedGrid
+            yTicks={6}
+            yMin={VARIANCE_DOMAIN[0]}
+            yMax={VARIANCE_DOMAIN[1]}
+            ticks={VARIANCE_TICKS}
+            axisFormat={formatVarianceTick}
+            labelFormat={(value) => formatVariance(value)}
+            format={formatVariance}
+            onSelect={onSelect ? (_index, category) => onSelect(category.sym) : undefined}
+            width={760}
+            height={372}
+            maxXLabels={20}
+        />
     );
 }
 

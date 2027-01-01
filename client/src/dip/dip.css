@@ -1,0 +1,82 @@
+/* Dip Finder. Ported from docs/design/corecomp-new-design/assets/app.css — DIP FINDER section,
+ * plus the expanded-chart overlay and state notes. */
+.dip-title-row { display: flex; align-items: center; gap: 12px; }
+.dip-body { padding: 36px 0 8px; }
+.dip-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; }
+.watch-card { padding: 18px 14px 14px; background: var(--surface); border-radius: var(--radius-md); border: 1px solid var(--hairline); }
+.watch-search { position: relative; margin: 0 6px 14px; }
+.watch-search .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); --od-icon-size: 17px; color: var(--fg-2); pointer-events: none; }
+.watch-search input {
+  width: 100%; height: 42px; padding: 0 14px 0 38px;
+  border: 1px solid transparent; border-radius: 14px; background: #fff; color: var(--fg);
+  font-family: inherit; font-size: 14px; outline: none;
+  transition: border-color var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard);
+}
+.watch-search input::placeholder { color: var(--fg-2); }
+.watch-search input:focus { border-color: var(--accent); box-shadow: var(--focus-ring); }
+.watch-results {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30;
+  padding: 6px; border-radius: 14px; background: #fff; border: 1px solid var(--hairline);
+  box-shadow: var(--elev-raised); max-height: 240px; overflow-y: auto;
+}
+.watch-result {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 8px 10px; border: none; border-radius: 10px; background: transparent;
+  font-family: inherit; font-size: 13px; color: var(--fg); text-align: left; cursor: pointer;
+}
+.watch-result:hover, .watch-result:focus-visible { background: var(--surface); outline: none; }
+.watch-result strong { font-weight: 700; flex: none; }
+.watch-result span { color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.watch-notice { margin: 8px 6px 0; font-size: 12px; color: var(--fg-2); }
+.watch-list { display: flex; flex-direction: column; gap: 4px; }
+.watch-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 10px 10px 10px 12px; border: none; border-radius: 16px;
+  background: transparent; color: var(--fg); font-family: inherit; text-align: left; cursor: pointer;
+  transition: background-color var(--motion-base) var(--ease-standard);
+}
+.watch-item:hover { background: rgba(255, 255, 255, 0.7); }
+.watch-item.is-active { background: #e9eae7; }
+.watch-main-btn {
+  display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0;
+  padding: 0; border: none; background: transparent; color: inherit;
+  font: inherit; text-align: left; cursor: pointer; border-radius: 12px;
+}
+.watch-main-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.watch-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.watch-sym { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.35; }
+.watch-name { font-size: 12px; color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.watch-remove {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; flex: none; border: none; border-radius: 50%;
+  background: transparent; color: var(--fg-2); cursor: pointer;
+}
+.watch-remove:hover { background: rgba(28, 43, 51, 0.08); color: var(--fg); }
+.watch-remove .od-icon { --od-icon-size: 15px; }
+.watch-empty { padding: 18px 10px; text-align: center; font-size: 13px; color: var(--fg-2); }
+.dip-chart-card { padding: 24px 26px 20px; background: #fff; border-radius: var(--radius-md); border: 1px solid var(--hairline); box-shadow: var(--shadow-soft); min-height: 440px; }
+.dip-chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.dip-chart-title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.dip-chart-sub { margin-top: 3px; font-size: 13px; color: var(--fg-2); }
+.dip-chart-wrap { margin-top: 22px; }
+.dip-chart-wrap .cc-chart { max-height: 420px; }
+
+/* Live-page additions */
+.dip-chart-controls { display: flex; align-items: center; gap: 8px; }
+.dip-state { padding: 48px 12px; text-align: center; color: var(--fg-2); font-size: 14px; }
+.dip-chart-card.is-expanded {
+  position: fixed; inset: 4vh 4vw; z-index: 200; overflow: auto; padding: 24px; background: #fff;
+  box-shadow: 0 0 0 100vmax rgba(16, 20, 24, 0.55), 0 24px 64px rgba(0, 0, 0, 0.3);
+}
+.dip-chart-card.is-expanded .dip-chart-wrap { margin-top: 16px; }
+.dip-chart-card.is-expanded .dip-chart-wrap .cc-chart { max-height: 72vh; }
+
+@media (max-width: 1100px) {
+  .dip-layout { grid-template-columns: 280px minmax(0, 1fr); gap: 18px; }
+}
+@media (max-width: 900px) {
+  .dip-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .dip-chart-card { padding: 20px 16px 16px; }
+}
