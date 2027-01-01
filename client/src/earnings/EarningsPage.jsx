@@ -6,6 +6,7 @@ import EarningsToolbar from "./components/EarningsToolbar.jsx";
 import WeeklyBoard from "./components/WeeklyBoard.jsx";
 import MonthlyGrid from "./components/MonthlyGrid.jsx";
 import { applyFilter } from "./earningsFilter.js";
+import "./earnings.css";
 import {
     addDays,
     daysByDate,
@@ -107,12 +108,9 @@ function EarningsPage() {
     function renderBody() {
         if (loading) {
             return (
-                <div data-testid="earnings-loading" className="grid grid-cols-1 gap-4 md:grid-cols-5">
+                <div data-testid="earnings-loading" className="week-grid">
                     {Array.from({ length: 5 }).map((_, index) => (
-                        <div
-                            key={index}
-                            className="h-72 animate-pulse rounded-2xl bg-[rgba(163,177,138,0.25)]"
-                        />
+                        <div key={index} className="day-col day-col--skeleton" />
                     ))}
                 </div>
             );
@@ -120,10 +118,7 @@ function EarningsPage() {
 
         if (error) {
             return (
-                <p
-                    role="alert"
-                    className="rounded-2xl border border-[var(--line-muted)] bg-[var(--surface-soft)] px-5 py-4 text-sm text-[var(--main-dry-sage)]"
-                >
+                <p role="alert" className="notice-bar">
                     {error}
                 </p>
             );
@@ -131,7 +126,7 @@ function EarningsPage() {
 
         if ((data?.days?.length ?? 0) === 0) {
             return (
-                <p data-testid="earnings-empty" className="text-sm text-[var(--text-muted)]">
+                <p data-testid="earnings-empty" className="earn-state">
                     No earnings scheduled in this window.
                 </p>
             );
@@ -139,7 +134,7 @@ function EarningsPage() {
 
         if (visibleDays.length === 0) {
             return (
-                <p data-testid="earnings-filter-empty" className="text-sm text-[var(--text-muted)]">
+                <p data-testid="earnings-filter-empty" className="earn-state">
                     No stocks match this filter.
                 </p>
             );
@@ -153,40 +148,41 @@ function EarningsPage() {
     }
 
     return (
-        <div className="min-h-screen pb-10">
+        <>
             <AppHeader />
-
-            <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
-                <main className="space-y-8">
-                    <h1 className="text-center font-serif text-4xl font-bold tracking-tight text-[var(--text-main)] sm:text-5xl">
-                        Earnings Calendar
-                    </h1>
-
-                    <EarningsToolbar
-                        view={view}
-                        onViewChange={setView}
-                        filter={filter}
-                        onFilterChange={setFilter}
-                        label={label}
-                        onPrev={handlePrev}
-                        onNext={handleNext}
-                    />
-
-                    {!loading && data?.asOf ? (
-                        <p className="text-center text-xs text-[var(--text-muted)]">
-                            Updated as of {data.asOf}
+            <main id="main" className="app-main">
+                <section className="earn-hero">
+                    <div className="app-container">
+                        <h1 className="earn-title">Earnings Calendar</h1>
+                        <p className="earn-sub">
+                            Who reports before the open, after the close, or at a time still to be announced.
+                            Select a ticker to open its symbol report.
                         </p>
-                    ) : null}
+                    </div>
+                </section>
 
-                    {renderBody()}
-                </main>
+                <section className="earn-body" aria-label="Earnings schedule">
+                    <div className="app-container">
+                        <EarningsToolbar
+                            view={view}
+                            onViewChange={setView}
+                            filter={filter}
+                            onFilterChange={setFilter}
+                            label={label}
+                            onPrev={handlePrev}
+                            onNext={handleNext}
+                        />
 
-                {/* Footer carries its own spacing but no top gap. */}
-                <div className="mt-16">
-                    <AppFooter />
-                </div>
-            </div>
-        </div>
+                        {!loading && data?.asOf ? (
+                            <p className="earn-updated">Updated as of {data.asOf}</p>
+                        ) : null}
+
+                        {renderBody()}
+                    </div>
+                </section>
+            </main>
+            <AppFooter />
+        </>
     );
 }
 

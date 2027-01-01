@@ -1,0 +1,117 @@
+/* Earnings Calendar. Ported from docs/design/corecomp-new-design/assets/app.css —
+ * EARNINGS CALENDAR section and the later earn-hero / earn-menu helpers. */
+.earn-hero { padding: 52px 0 8px; text-align: center; }
+.earn-title {
+  font-family: var(--font-display);
+  font-size: clamp(38px, 5.2vw, 52px); font-weight: 500; line-height: 1.08;
+  letter-spacing: -0.02em; color: var(--fg);
+}
+.earn-sub { margin-top: 10px; font-size: 15px; color: var(--fg-2); max-width: 56ch; margin-inline: auto; }
+.earn-body { padding: 28px 0 12px; }
+.earn-controls { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.earn-nav { display: flex; align-items: center; gap: 12px; }
+.round-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; flex: none; border-radius: 50%;
+  border: 1px solid var(--hairline); background: #fff; color: var(--fg); cursor: pointer;
+  transition: background-color var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard);
+}
+.round-btn:hover { background: var(--surface); box-shadow: var(--shadow-soft); }
+.round-btn .od-icon { --od-icon-size: 17px; }
+.earn-period { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; min-width: 168px; }
+.earn-right { display: flex; align-items: center; gap: 10px; position: relative; }
+.filter-wrap { position: relative; }
+.filter-btn.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.filter-btn.is-active:hover { background: var(--accent-hover); }
+.filter-count {
+  position: absolute; top: -4px; right: -4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill);
+  background: var(--accent); color: #fff; font-size: 10px; font-weight: 700;
+}
+.filter-menu { left: auto; right: 0; min-width: 210px; }
+.filter-opt { display: flex; align-items: center; justify-content: space-between; }
+.filter-opt .od-icon { --od-icon-size: 16px; opacity: 0; }
+.filter-opt[aria-checked="true"] .od-icon { opacity: 1; }
+.earn-updated { margin: 22px 0 18px; text-align: center; font-size: 12px; color: var(--fg-2); }
+.week-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.day-col { min-height: 280px; padding: 18px 16px; border-radius: 16px; background: var(--surface); display: flex; flex-direction: column; gap: 12px; }
+.day-date { font-size: 14px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--fg); }
+.day-date span { font-weight: 500; color: var(--fg-2); margin-left: 2px; }
+.day-empty { margin-top: 8px; font-size: 12px; color: var(--fg-2); }
+.earn-group { display: flex; flex-direction: column; gap: 8px; }
+.earn-group-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--fg); }
+.earn-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 6px; }
+.earn-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 8px 4px; border: none; border-radius: 14px; background: transparent;
+  font-family: inherit; color: var(--fg); cursor: pointer; text-align: center;
+  transition: background-color var(--motion-base) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
+}
+.earn-tile:hover { background: #fff; transform: translateY(-1px); }
+.earn-mono {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: #fff; border: 1px solid var(--hairline);
+  font-size: 11px; font-weight: 700; letter-spacing: -0.02em; color: var(--fg);
+}
+.earn-tile-sym { font-size: 11px; font-weight: 600; color: var(--fg-2); letter-spacing: 0.01em; }
+.day-col .earn-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.month-scroll { overflow-x: auto; padding-bottom: 4px; }
+.month-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(140px, 1fr));
+  border: 1px solid var(--hairline); border-radius: 18px; overflow: hidden; background: #fff;
+  min-width: 680px;
+}
+.month-dow {
+  padding: 12px 10px; text-align: center; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg);
+  background: var(--surface); border-bottom: 1px solid var(--hairline);
+  border-right: 1px solid var(--hairline);
+}
+.month-dow:last-child { border-right: none; }
+.month-cell {
+  min-height: 132px; padding: 10px 10px 12px;
+  border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline);
+  display: flex; flex-direction: column; gap: 8px; background: #fff;
+}
+.month-cell:nth-child(5n) { border-right: none; }
+.month-cell.is-out { background: var(--surface); }
+.month-cell.is-out .month-num { color: var(--meta); }
+.month-num { font-size: 13px; font-weight: 600; color: var(--fg); line-height: 1; }
+.month-earns { display: flex; flex-wrap: wrap; gap: 8px 6px; }
+.month-earn {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 2px; border: none; border-radius: 10px; background: transparent;
+  font-family: inherit; cursor: pointer; color: var(--fg);
+}
+.month-earn:hover .earn-mono { border-color: var(--accent); }
+.month-earn .earn-mono { width: 36px; height: 36px; font-size: 10px; background: var(--surface); }
+.month-cell.is-out .month-earn { opacity: 0.55; }
+.month-earn-sym { font-size: 10px; font-weight: 600; color: var(--fg-2); }
+
+/* Live-page additions */
+a.earn-tile, a.month-earn { text-decoration: none; }
+a.earn-tile:hover, a.month-earn:hover { text-decoration: none; }
+a.earn-tile:focus-visible, a.month-earn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.earn-tile .ticker-logo, .month-earn .ticker-logo { background: #fff; border: 1px solid var(--hairline); box-sizing: border-box; }
+.month-earn .ticker-chip { background: var(--surface); }
+.month-overflow { font-size: 11px; font-weight: 600; color: var(--accent); }
+.earn-state { padding: 40px 12px; text-align: center; color: var(--fg-2); font-size: 14px; }
+.day-col--skeleton { animation: fade-in 1s ease-in-out infinite alternate; }
+.filter-btn .od-icon { --od-icon-size: 17px; }
+.earn-menu { min-width: 220px; }
+.earn-menu .menu-item { width: 100%; border: none; background: transparent; cursor: pointer; }
+.earn-note { text-align: center; margin-top: 16px; }
+
+@media (max-width: 900px) {
+  .week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .day-col { min-height: 0; }
+}
+@media (max-width: 720px) {
+  .earn-hero { padding: 36px 0 2px; }
+  .week-grid { grid-template-columns: minmax(0, 1fr); }
+  .earn-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .earn-right { width: 100%; justify-content: space-between; }
+  .earn-period { min-width: 0; font-size: 16px; }
+}
