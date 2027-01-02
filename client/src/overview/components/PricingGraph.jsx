@@ -41,7 +41,7 @@ const explanation = (
     </div>
 )
 
-function PricingGraph({ statement }) {
+function PricingGraph({ statement, expandable = true }) {
   const [timeRange, setTimeRange] = useState("all");
 
   const reports = useMemo(() => {
@@ -66,6 +66,7 @@ function PricingGraph({ statement }) {
       frequency="Monthly"
       timeRange={timeRange}
       onTimeRangeChange={setTimeRange}
+      expandable={expandable}
     >
       <LineChart
         label="Adjusted Monthly Pricing chart"

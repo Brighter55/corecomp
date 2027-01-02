@@ -39,6 +39,7 @@ export default function ReportChartCard({
   frequency,
   timeRange,
   onTimeRangeChange,
+  expandable = true,
   children,
 }) {
   const { symbol } = useStockHeader();
@@ -92,19 +93,21 @@ export default function ReportChartCard({
               ))}
             </select>
           ) : null}
-          <IconButton
-            label={expanded ? "Close graph" : `Expand ${title}`}
-            className="sym-chart-expand"
-            onClick={() => setExpanded((value) => !value)}
-          >
-            {expanded ? <X className="od-icon" aria-hidden="true" /> : <Maximize2 className="od-icon" aria-hidden="true" />}
-          </IconButton>
+          {expandable ? (
+            <IconButton
+              label={expanded ? "Close graph" : `Expand ${title}`}
+              className="sym-chart-expand"
+              onClick={() => setExpanded((value) => !value)}
+            >
+              {expanded ? <X className="od-icon" aria-hidden="true" /> : <Maximize2 className="od-icon" aria-hidden="true" />}
+            </IconButton>
+          ) : null}
         </div>
       </div>
 
       <div
-        className="sym-chart-slot"
-        onClick={expanded ? undefined : () => setExpanded(true)}
+        className={cx("sym-chart-slot", !expandable && "is-static")}
+        onClick={expandable && !expanded ? () => setExpanded(true) : undefined}
       >
         {children}
       </div>
