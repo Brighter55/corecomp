@@ -28,7 +28,7 @@ const explanation = (
 )
 
 
-export default function ProfitMarginGraph({ statement, period }) {
+export default function ProfitMarginGraph({ statement, period, expandable = true }) {
     return (
         <GeneralBarGraph
             statement={statement}
@@ -40,6 +40,7 @@ export default function ProfitMarginGraph({ statement, period }) {
             yDomain={null}
             yTickFormatter={(value) => `${value}%`}
             tooltipFormatter={(value) => `${value}%`}
+            expandable={expandable}
         />
     );
 }

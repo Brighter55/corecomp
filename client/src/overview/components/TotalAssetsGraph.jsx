@@ -35,7 +35,7 @@ function toNumber(value) {
   return Number.isFinite(number) ? number : 0;
 }
 
-function TotalAssets({ statement, period }) {
+function TotalAssets({ statement, period, expandable = true }) {
   const [timeRange, setTimeRange] = useState("all");
 
   const reports = useMemo(() => {
@@ -75,6 +75,7 @@ function TotalAssets({ statement, period }) {
       frequency={period === "annually" ? "Annual" : "Quarterly"}
       timeRange={timeRange}
       onTimeRangeChange={setTimeRange}
+      expandable={expandable}
     >
       <BarChart
         label="Total Assets chart"

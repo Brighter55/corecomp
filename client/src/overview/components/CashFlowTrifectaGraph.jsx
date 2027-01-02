@@ -101,7 +101,7 @@ function toSeriesValue(value) {
   return Number.isFinite(number) ? number : NaN;
 }
 
-function CashFlowTrifectaGraph({ statement, period }) {
+function CashFlowTrifectaGraph({ statement, period, expandable = true }) {
   const [timeRange, setTimeRange] = useState("all");
 
   const reports = useMemo(() => {
@@ -125,6 +125,7 @@ function CashFlowTrifectaGraph({ statement, period }) {
       frequency={period === "annually" ? "Annual" : "Quarterly"}
       timeRange={timeRange}
       onTimeRangeChange={setTimeRange}
+      expandable={expandable}
     >
       <LineChart
         label="Cash Flow Trifecta chart"

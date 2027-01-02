@@ -34,6 +34,7 @@ export default function GeneralBarGraph({
   explanation,
   yTickFormatter,
   tooltipFormatter,
+  expandable = true,
 }) {
   const [timeRange, setTimeRange] = useState("all");
 
@@ -78,6 +79,7 @@ export default function GeneralBarGraph({
       frequency={period === "annually" ? "Annual" : "Quarterly"}
       timeRange={timeRange}
       onTimeRangeChange={setTimeRange}
+      expandable={expandable}
     >
       <BarChart
         label={`${title} chart`}

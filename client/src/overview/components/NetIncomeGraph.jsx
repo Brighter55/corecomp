@@ -28,7 +28,7 @@ export const explanation = (
 )
 
 
-function NetIncomeGraph({ statement, period }) {
+function NetIncomeGraph({ statement, period, expandable = true }) {
     return (
         <GeneralBarGraph
             statement={statement}
@@ -37,6 +37,7 @@ function NetIncomeGraph({ statement, period }) {
             barName="Net Income"
             dataKey="netIncome"
             explanation={explanation}
+            expandable={expandable}
         />
     );
 }

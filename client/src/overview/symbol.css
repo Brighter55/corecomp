@@ -84,6 +84,7 @@
 .sym-chart-expand { width: 30px; height: 30px; }
 .sym-chart-expand .od-icon { --od-icon-size: 15px; }
 .sym-chart-slot { margin-top: 12px; cursor: zoom-in; min-height: 0; }
+.sym-chart-slot.is-static { cursor: default; }
 .sym-chart-card.is-expanded {
   position: fixed; inset: 4vh 4vw; z-index: 200; overflow: auto; padding: 24px; background: #fff;
   box-shadow: 0 0 0 100vmax rgba(16, 20, 24, 0.55), 0 24px 64px rgba(0, 0, 0, 0.3);
